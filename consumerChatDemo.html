@@ -1,0 +1,955 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f7f9">
+  <title>Keystone — Live inbox</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #17212b;
+      --muted: #78838d;
+      --line: #e7eaed;
+      --paper: #fff;
+      --canvas: #f6f7f9;
+      --green: #3a8cc5;
+      --green-soft: #e8f2fb;
+      --brand-dark: #1b2237;
+      --blue: #477db5;
+      --blue-soft: #eaf2fb;
+      --orange: #d78a3d;
+      --orange-soft: #fff3e7;
+      --shadow: 0 8px 26px rgba(27, 38, 48, .045);
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--canvas); color: var(--ink); font: 14px/1.5 "DM Sans", sans-serif; }
+    button, input, textarea { font: inherit; }
+    button { cursor: pointer; }
+    button:focus-visible, a:focus-visible, textarea:focus-visible { outline: 3px solid rgba(71,125,181,.28); outline-offset: 2px; }
+    [hidden] { display: none !important; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+    h1, h2, h3, p { margin-top: 0; }
+
+    /* ── Sidebar ─────────────────────────────────────────────── */
+    .app-shell { min-height: 100vh; }
+    .sidebar {
+      position: fixed; inset: 0 auto 0 0; z-index: 2;
+      display: flex; width: 220px; flex-direction: column;
+      padding: 20px 16px; border-right: 1px solid var(--line); background: #fff;
+    }
+    .demo-picker {
+      display: flex; align-items: center; gap: 4px; flex-wrap: wrap;
+      padding: 6px 8px; margin-bottom: 20px;
+      border: 1px solid var(--line); border-radius: 7px; background: #f9fafb;
+    }
+    .demo-picker-label { color: #9aa3aa; font-size: 8px; font-weight: 800; letter-spacing: .7px; text-transform: uppercase; margin-right: 2px; }
+    .demo-tab { padding: 2px 7px; border-radius: 4px; color: #69747c; font-size: 9px; font-weight: 600; text-decoration: none; white-space: nowrap; transition: background .12s; }
+    .demo-tab:hover { background: #edf0f2; }
+    .demo-tab--active { background: #1b2237; color: #fff; }
+
+    .brand { display: flex; align-items: center; gap: 10px; padding: 0 4px; color: var(--ink); font: 800 18px/1 "Manrope", sans-serif; letter-spacing: -.6px; text-decoration: none; }
+    .brand-logo { height: 30px; display: block; }
+
+    .business-switcher {
+      display: flex; align-items: center; gap: 10px;
+      margin: 28px 0 0; padding: 10px 8px;
+      border: 1px solid var(--line); border-radius: 9px;
+    }
+    .business-avatar { display: grid; width: 32px; height: 32px; flex: 0 0 auto; place-items: center; border-radius: 8px; background: #f3e8db; color: #825e3d; font-weight: 700; font-size: 11px; }
+    .business-name { min-width: 0; flex: 1; }
+    .business-name strong, .business-name span { display: block; }
+    .business-name strong { font-size: 11px; }
+    .business-name span { margin-top: 1px; color: var(--muted); font-size: 10px; }
+    .switch-chevron { color: #9aa3aa; font-size: 11px; }
+
+    .owner-profile { display: flex; align-items: center; gap: 9px; margin-top: auto; padding: 12px 4px 0; border-top: 1px solid var(--line); }
+    .owner-avatar { display: grid; width: 32px; height: 32px; flex: 0 0 auto; place-items: center; border-radius: 50%; background: #e7edf1; color: #52606a; font-size: 10px; font-weight: 700; }
+    .owner-profile strong, .owner-profile span { display: block; }
+    .owner-profile strong { font-size: 11px; }
+    .owner-profile span { margin-top: 1px; color: var(--muted); font-size: 9px; }
+    .suzy-avatar { background: linear-gradient(135deg, #3a8cc5 0%, #1b2237 100%) !important; color: #fff !important; font-weight: 700; border: 2px solid rgba(58,140,197,.2); }
+
+    /* ── Main ─────────────────────────────────────────────────── */
+    .main { min-height: 100vh; margin-left: 220px; }
+    .topbar {
+      display: flex; min-height: 56px; align-items: center; gap: 12px;
+      padding: 0 32px; border-bottom: 1px solid var(--line); background: rgba(255,255,255,.8);
+    }
+    .breadcrumb { color: var(--muted); font-size: 12px; white-space: nowrap; }
+    .breadcrumb strong { color: #49545d; font-weight: 600; }
+    .topbar-tabs { display: flex; align-items: center; gap: 2px; margin: 0 auto; }
+    .topbar-tab {
+      padding: 6px 16px; border: 0; border-radius: 6px;
+      background: transparent; color: #69747c; font-size: 12px; font-weight: 600;
+      cursor: pointer; transition: background .12s, color .12s;
+    }
+    .topbar-tab:hover { background: #f0f2f3; }
+    .topbar-tab.active { background: var(--green-soft); color: #1e5280; }
+
+    .status-badge {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 6px 12px; border-radius: 18px;
+      font-size: 11px; font-weight: 700; text-decoration: none; white-space: nowrap;
+      transition: background .12s;
+    }
+    .status-badge-dot { width: 7px; height: 7px; border-radius: 50%; }
+    .status-badge--running { background: #e8f5e9; color: #2e7d52; border: 1px solid #c8e6c9; }
+    .status-badge--running .status-badge-dot { background: #2f9960; box-shadow: 0 0 0 3px rgba(47,153,96,.12); }
+    .status-badge-chevron { font-size: 10px; color: #6a9c7a; }
+
+    /* ── Content ──────────────────────────────────────────────── */
+    .content { width: min(1280px, 100%); margin: 0 auto; padding: 0; }
+
+    /* ── Conversations panel ──────────────────────────────────── */
+    .workspace { display: grid; grid-template-columns: 240px minmax(0, 1fr); align-items: stretch; min-height: calc(100vh - 57px); }
+    .panel { min-width: 0; overflow: hidden; background: var(--paper); }
+    .inbox-panel { border-right: 1px solid var(--line); }
+    .panel-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 14px 12px; border-bottom: 1px solid #eff1f2; }
+    .panel-title { margin: 0; font: 700 12px/1.4 "Manrope", sans-serif; letter-spacing: -.1px; }
+    .small-label { padding: 4px 7px; border-radius: 5px; background: #f3f5f6; color: #77828b; font-size: 8px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; white-space: nowrap; }
+
+    .thread-preview {
+      display: flex; width: 100%; align-items: flex-start; gap: 9px;
+      padding: 11px 14px; border: 0; border-left: 3px solid transparent;
+      background: #fff; color: inherit; text-align: left; cursor: pointer;
+      transition: background .1s;
+    }
+    .thread-preview:hover { background: #f7f9f8; }
+    .thread-preview.active-thread { border-left-color: var(--green); background: var(--green-soft); }
+    .customer-avatar { display: grid; width: 34px; height: 34px; flex: 0 0 auto; place-items: center; border-radius: 50%; font-size: 10px; font-weight: 700; }
+    .preview-copy { min-width: 0; flex: 1; }
+    .preview-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .preview-top strong { font-size: 11px; }
+    .preview-time { color: #9aa3aa; font-size: 9px; }
+    .preview-copy p { overflow: hidden; margin: 3px 0 0; color: #77828b; font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+    .preview-status { display: inline-flex; align-items: center; gap: 4px; margin-top: 5px; color: #69747c; font-size: 9px; }
+    .ai-indicator { font-size: 10px; }
+
+    /* ── Thread ───────────────────────────────────────────────── */
+    .thread { display: flex; flex-direction: column; min-height: 0; }
+    .thread-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 18px; border-bottom: 1px solid #eff1f2; }
+    .customer-heading { display: flex; min-width: 0; align-items: center; gap: 9px; }
+    .customer-heading .customer-avatar { width: 36px; height: 36px; }
+    .customer-heading strong { display: block; font-size: 12px; }
+    .customer-heading > span > span { display: block; margin-top: 1px; color: var(--muted); font-size: 10px; }
+    .thread-header-actions { display: flex; align-items: center; gap: 7px; }
+    .icon-button { min-height: 30px; padding: 0 9px; border: 1px solid #e5e9eb; border-radius: 6px; background: #fff; color: #69747c; font-size: 10px; font-weight: 600; }
+    .icon-button:hover { border-color: #cfd7d2; background: #f9fbf9; }
+    .icon-button.paused { border-color: #f0d7bc; background: var(--orange-soft); color: #8a5c2a; }
+
+    .ai-summary { padding: 8px 18px; border-bottom: 1px solid #eff1f2; background: #fcfcfd; color: var(--muted); font-size: 11px; }
+
+    /* ── Messages ─────────────────────────────────────────────── */
+    .messages { display: flex; flex: 1; flex-direction: column; gap: 10px; overflow-y: auto; padding: 14px 18px; min-height: 200px; max-height: calc(100vh - 340px); }
+    .date-divider { display: flex; align-items: center; gap: 10px; color: #a0a8ad; font-size: 9px; }
+    .date-divider::before, .date-divider::after { height: 1px; flex: 1; background: #eff1f2; content: ""; }
+    .message-row { display: flex; max-width: 82%; flex-direction: column; align-items: flex-start; gap: 3px; }
+    .message-row.customer { align-self: flex-start; }
+    .message-row.assistant, .message-row.owner { align-self: flex-end; align-items: flex-end; }
+    .message-sender { color: #89939a; font-size: 9px; }
+    .message-bubble { padding: 9px 12px; border: 1px solid #e9ecee; border-radius: 10px 10px 10px 3px; background: #f4f5f7; color: #4f5c64; font-size: 11px; line-height: 1.55; }
+    .message-row.assistant .message-bubble { border-color: #d0e3f4; border-radius: 10px 10px 3px 10px; background: #e8f2fb; color: #3e5b75; }
+    .message-row.owner .message-bubble { border-color: #d8e9de; border-radius: 10px 10px 3px 10px; background: #f0f8f1; color: #3f614c; }
+    .message-time { color: #a0a8ad; font-size: 8px; }
+    .message-rating { display: flex; gap: 4px; margin-top: 2px; align-self: flex-end; }
+    .rate-btn { min-height: 22px; padding: 0 6px; border: 1px solid var(--line); border-radius: 5px; background: #fff; color: #69747c; font-size: 10px; cursor: pointer; transition: background .12s; }
+    .rate-btn:hover { background: #f0f5f2; border-color: #c5d5ca; }
+    .rate-btn.rated { opacity: .5; cursor: default; }
+    .improve-prompt { display: flex; align-items: center; gap: 7px; margin-top: 4px; padding: 6px 9px; border: 1px solid #f0d7bc; border-radius: 7px; background: var(--orange-soft); font-size: 10px; }
+    .improve-prompt span { color: #7a5234; flex: 1; }
+    .improve-link { font-size: 10px; font-weight: 700; color: var(--green); text-decoration: none; white-space: nowrap; }
+    .improve-link:hover { text-decoration: underline; }
+    .improve-dismiss { min-height: 20px; padding: 0 6px; border: 1px solid #e9cfb4; border-radius: 4px; background: transparent; color: #a07252; font-size: 9px; cursor: pointer; }
+
+    /* ── Action area ──────────────────────────────────────────── */
+    .action-area { padding: 0 18px 10px; }
+    .next-action, .quote-card, .booking-card {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 10px 12px; border: 1px solid #e7ece8; border-radius: 8px; background: #f8fbf9;
+    }
+    .action-copy { min-width: 0; }
+    .action-label { display: block; color: #788781; font-size: 9px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; }
+    .action-copy strong { display: block; margin-top: 2px; color: #42584a; font-size: 11px; }
+    .action-copy p { margin: 2px 0 0; color: #75817b; font-size: 10px; line-height: 1.4; }
+    .button { display: inline-flex; min-height: 34px; flex: 0 0 auto; align-items: center; justify-content: center; gap: 6px; padding: 0 11px; border: 1px solid transparent; border-radius: 7px; font-size: 10px; font-weight: 700; transition: background .14s, transform .14s; }
+    .button:hover { transform: translateY(-1px); }
+    .button:disabled { cursor: default; opacity: .55; transform: none; }
+    .button-primary { background: var(--green); color: #fff; }
+    .button-primary:hover { background: #2d7aad; }
+    .button-approval { background: #bd7430; color: #fff; }
+    .button-approval:hover { background: #a96123; }
+
+    .approval-card {
+      display: flex; align-items: flex-start; gap: 10px; padding: 11px 12px;
+      border: 1px solid #f0d7bc; border-left: 3px solid var(--orange);
+      border-radius: 8px; background: var(--orange-soft);
+      box-shadow: 0 4px 14px rgba(85,56,26,.07);
+    }
+    .approval-icon { display: grid; width: 24px; height: 24px; flex: 0 0 auto; place-items: center; border-radius: 6px; background: #f8e4ce; color: #a26228; font-size: 12px; font-weight: 800; }
+    .approval-content { min-width: 0; flex: 1; }
+    .approval-label { color: #a26228; font-size: 9px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; }
+    .approval-content strong { display: block; margin-top: 2px; color: #694c31; font-size: 11px; }
+    .approval-content p { margin: 3px 0 7px; color: #866a4f; font-size: 10px; line-height: 1.4; }
+    .approval-footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .approval-price { color: #6d5339; font-size: 10px; font-weight: 700; }
+    .approval-sms-hint { display: flex; align-items: center; gap: 7px; margin-top: 8px; padding: 7px 9px; border-top: 1px solid #f0d7bc; color: #7a5234; font-size: 10px; }
+    .approval-sms-hint strong { color: #5a3a1a; }
+    .quote-card { border-color: #dce8f2; background: #f5f9fd; }
+    .quote-card .action-label, .quote-card .action-copy strong { color: #436483; }
+    .mock-link { display: inline-block; margin-top: 4px; color: #477db5; font-size: 9px; font-weight: 600; }
+    .booking-card { border-color: #d8e9de; background: #f1f8f3; }
+    .booking-card .action-label, .booking-card .action-copy strong { color: #376548; }
+
+    /* ── Composer ─────────────────────────────────────────────── */
+    .composer { padding: 10px 18px 12px; border-top: 1px solid #eff1f2; background: #fff; }
+    .takeover-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 7px; }
+    .reply-mode { display: inline-flex; align-items: center; gap: 6px; color: #69757c; font-size: 10px; font-weight: 600; }
+    .reply-mode .status-dot { width: 6px; height: 6px; border-radius: 50%; background: #69a282; }
+    .reply-mode.human .status-dot { background: var(--orange); }
+    .takeover-button { min-height: 28px; padding: 0 9px; border: 1px solid #e3e8ea; border-radius: 6px; background: #fff; color: #56636b; font-size: 9px; font-weight: 700; }
+    .takeover-button:hover { border-color: #d5b48f; background: #fffaf5; color: #895b2e; }
+    .reply-entry { display: flex; align-items: stretch; gap: 7px; }
+    .reply-entry textarea { width: 100%; min-width: 0; min-height: 38px; resize: vertical; padding: 8px 10px; border: 1px solid #e3e8ea; border-radius: 7px; color: var(--ink); font-size: 10px; line-height: 1.5; }
+    .reply-entry textarea:disabled { background: #f7f8f8; color: #90999f; }
+    .reply-entry textarea::placeholder { color: #9aa3aa; }
+    .takeover-hint { min-height: 12px; margin: 5px 0 0; color: #929ba1; font-size: 9px; }
+
+    /* ── Workflow panel ───────────────────────────────────────── */
+    .wf-layout { display: grid; grid-template-columns: minmax(0, 1fr) 240px; align-items: start; gap: 20px; padding: 28px 32px 40px; min-height: calc(100vh - 57px); }
+    .wf-diagram-section {}
+    .wf-diagram-wrap { padding: 18px; border: 1px solid #e8ebed; border-radius: 11px; background: #fff; min-height: 320px; display: flex; align-items: center; justify-content: center; }
+    .wf-diagram-wrap .mermaid { width: 100%; }
+    .wf-diagram-wrap .mermaid svg { max-width: 100%; height: auto; }
+    .wf-legend { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 12px; }
+    .legend-item { display: inline-flex; align-items: center; gap: 5px; color: #7d878e; font-size: 10px; }
+    .legend-swatch { width: 10px; height: 10px; border-radius: 3px; }
+    .legend-auto { background: #83a9ce; }
+    .legend-owner { background: #e2ad72; }
+    .legend-ext { background: #9b7dd4; border: 1px dashed #7c5cbf; }
+
+    .wf-edit-locked {
+      display: flex; align-items: center; gap: 8px; margin-top: 14px;
+      padding: 10px 14px; border: 1px dashed #d8dce0; border-radius: 8px;
+      background: #fafbfc; color: #8b969d; font-size: 11px;
+      cursor: pointer; transition: background .12s, border-color .12s;
+    }
+    .wf-edit-locked:hover { background: var(--orange-soft); border-color: #e2ad72; color: #8a5c2a; }
+    .lock-icon { font-size: 13px; }
+
+    /* ── Version panel ────────────────────────────────────────── */
+    .version-panel { padding: 18px 16px; border: 1px solid #e8ebed; border-radius: 11px; background: #fff; }
+    .version-panel h3 { margin: 0 0 12px; font: 700 12px/1.3 "Manrope", sans-serif; color: var(--ink); }
+    .version-list { display: flex; flex-direction: column; gap: 0; }
+    .version-item {
+      display: flex; align-items: center; gap: 9px;
+      padding: 9px 10px; border: 1px solid transparent; border-radius: 7px;
+      cursor: pointer; transition: background .1s;
+    }
+    .version-item:hover { background: #f7f8f9; }
+    .version-item.active { background: var(--green-soft); border-color: #c5dbe9; }
+    .version-radio { width: 14px; height: 14px; flex: 0 0 auto; border: 2px solid #c5cdd2; border-radius: 50%; position: relative; }
+    .version-item.active .version-radio { border-color: var(--green); }
+    .version-item.active .version-radio::after { content: ""; position: absolute; inset: 2px; border-radius: 50%; background: var(--green); }
+    .version-info { flex: 1; min-width: 0; }
+    .version-label { display: block; font-size: 11px; font-weight: 600; color: var(--ink); }
+    .version-time { display: block; margin-top: 1px; font-size: 9px; color: var(--muted); }
+    .version-actions { margin-top: 12px; padding-top: 10px; border-top: 1px solid #eff1f2; }
+    .version-delete-btn { min-height: 28px; width: 100%; padding: 0 10px; border: 1px solid #e5e9eb; border-radius: 6px; background: #fff; color: #69747c; font-size: 10px; font-weight: 600; cursor: pointer; transition: background .12s; }
+    .version-delete-btn:hover { background: #fef2f2; border-color: #f0c5c5; color: #b04040; }
+
+    /* ── Toast ────────────────────────────────────────────────── */
+    .toast {
+      position: fixed; right: 24px; bottom: 24px; z-index: 5;
+      max-width: min(340px, calc(100vw - 32px)); padding: 10px 14px;
+      border: 1px solid #dfe9e2; border-radius: 8px; background: #fff;
+      box-shadow: 0 8px 26px rgba(26,40,32,.1); color: #345b44; font-size: 11px;
+      opacity: 0; pointer-events: none; transform: translateY(8px);
+      transition: opacity .2s, transform .2s;
+    }
+    .toast.visible { opacity: 1; transform: translateY(0); }
+
+    /* ── Responsive ──────────────────────────────────────────── */
+    @media (max-width: 1050px) {
+      .sidebar { width: 190px; padding: 16px 12px; }
+      .main { margin-left: 190px; }
+      .workspace { grid-template-columns: 210px minmax(0, 1fr); }
+      .wf-layout { grid-template-columns: 1fr; padding: 20px; }
+      .version-panel { order: -1; }
+    }
+    @media (max-width: 760px) {
+      .sidebar { position: static; width: auto; height: auto; flex-direction: row; align-items: center; justify-content: space-between; padding: 10px 16px; border-right: 0; border-bottom: 1px solid var(--line); }
+      .business-switcher, .owner-profile, .demo-picker { display: none; }
+      .main { margin-left: 0; }
+      .topbar { padding: 0 16px; min-height: 48px; }
+      .workspace { grid-template-columns: 1fr; }
+      .inbox-panel { display: none; }
+      .wf-layout { grid-template-columns: 1fr; padding: 16px; }
+    }
+    @media (max-width: 520px) {
+      .topbar-tab { padding: 5px 10px; font-size: 11px; }
+      .status-badge { padding: 4px 8px; font-size: 10px; }
+      .messages { padding: 10px 12px; }
+      .message-row { max-width: 92%; }
+      .action-area { padding: 0 12px 8px; }
+      .approval-card { gap: 7px; padding: 9px; }
+      .approval-footer { flex-direction: column; align-items: flex-start; }
+      .approval-footer .button { width: 100%; }
+      .composer { padding: 8px 12px 10px; }
+      .reply-entry { flex-direction: column; }
+      .reply-entry .button { width: 100%; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- ── Sidebar ───────────────────────────────────────── -->
+    <aside class="sidebar" aria-label="Main navigation">
+      <nav class="demo-picker" aria-label="Demo scenarios">
+        <span class="demo-picker-label">Demo</span>
+        <a href="ownerSetupDemo.html" class="demo-tab">① Setup</a>
+        <a href="consumerChatDemo.html" class="demo-tab demo-tab--active" aria-current="page" id="demo-tab-running">② Running</a>
+        <a href="consumerChatDemo.html?tab=workflow" class="demo-tab" id="demo-tab-modify">③ Modify</a>
+      </nav>
+
+      <a class="brand" href="#" aria-label="Keystone home">
+        <img src="logo.png" alt="Keystone" class="brand-logo">
+        <span>keystone</span>
+      </a>
+
+      <div class="business-switcher" aria-label="Current business: Altamont Limo">
+        <span class="business-avatar" aria-hidden="true">AL</span>
+        <span class="business-name"><strong>Altamont Limo</strong><span>Owner workspace</span></span>
+        <span class="switch-chevron" aria-hidden="true">⌄</span>
+      </div>
+
+      <div class="owner-profile">
+        <span class="owner-avatar suzy-avatar" aria-hidden="true">SL</span>
+        <span><strong>Suzy L.</strong><span>Business owner</span></span>
+      </div>
+    </aside>
+
+    <!-- ── Main ──────────────────────────────────────────── -->
+    <main class="main">
+      <header class="topbar">
+        <div class="breadcrumb">Altamont Limo <span aria-hidden="true">/</span> <strong>Live</strong></div>
+        <div class="topbar-tabs">
+          <button class="topbar-tab active" id="tab-btn-conversations" type="button">Conversations</button>
+          <button class="topbar-tab" id="tab-btn-workflow" type="button">Workflow</button>
+        </div>
+        <a class="status-badge status-badge--running" href="ownerSetupDemo.html" title="Switch to Maintain mode">
+          <span class="status-badge-dot"></span>Running<span class="status-badge-chevron">▾</span>
+        </a>
+      </header>
+
+      <div class="content">
+        <!-- ── Conversations Tab ─────────────────────────── -->
+        <div id="panel-conversations" role="tabpanel">
+          <div class="workspace">
+            <section class="panel inbox-panel" aria-labelledby="inbox-title">
+              <header class="panel-header">
+                <h2 class="panel-title" id="inbox-title">Inbox</h2>
+                <span class="small-label">4 open</span>
+              </header>
+              <button class="thread-preview active-thread" id="conv-btn-maya" type="button">
+                <span class="customer-avatar" style="background:#eaf2fb;color:#477db5" aria-hidden="true">MC</span>
+                <span class="preview-copy">
+                  <span class="preview-top"><strong>Maya Chen</strong><span class="preview-time">2m</span></span>
+                  <p>Around 4 PM, with a return at 10 PM.</p>
+                  <span class="preview-status"><span class="ai-indicator">🤖</span>Approval needed</span>
+                </span>
+              </button>
+              <button class="thread-preview" id="conv-btn-james" type="button">
+                <span class="customer-avatar" style="background:#fff3e7;color:#a06030" aria-hidden="true">JR</span>
+                <span class="preview-copy">
+                  <span class="preview-top"><strong>James R.</strong><span class="preview-time">18m</span></span>
+                  <p>SFO Friday, 6 pax, need limo.</p>
+                  <span class="preview-status"><span class="ai-indicator">🤖</span>AI is handling</span>
+                </span>
+              </button>
+              <button class="thread-preview" id="conv-btn-lisa" type="button">
+                <span class="customer-avatar" style="background:#e8f5e9;color:#2e7d52" aria-hidden="true">LM</span>
+                <span class="preview-copy">
+                  <span class="preview-top"><strong>Lisa M.</strong><span class="preview-time">2h</span></span>
+                  <p>Thank you, see you Saturday!</p>
+                  <span class="preview-status"><span class="ai-indicator">✓</span>Booked</span>
+                </span>
+              </button>
+              <button class="thread-preview" id="conv-btn-david" type="button">
+                <span class="customer-avatar" style="background:#f3eeff;color:#7c5cbf" aria-hidden="true">DK</span>
+                <span class="preview-copy">
+                  <span class="preview-top"><strong>David K.</strong><span class="preview-time">35m</span></span>
+                  <p>Can you provide a package quote?</p>
+                  <span class="preview-status"><span class="ai-indicator">📧</span>AI drafting</span>
+                </span>
+              </button>
+            </section>
+
+            <section class="panel thread" aria-label="Conversation with Maya Chen">
+              <header class="thread-header">
+                <div class="customer-heading">
+                  <span class="customer-avatar" style="background:#eaf2fb;color:#477db5" aria-hidden="true">MC</span>
+                  <span><strong>Maya Chen</strong><span>SMS</span></span>
+                </div>
+                <div class="thread-header-actions">
+                  <button class="icon-button" id="pause-ai-toggle" type="button" aria-pressed="false">Pause AI</button>
+                  <button class="icon-button" id="restart-demo" type="button">Restart</button>
+                </div>
+              </header>
+
+              <div class="ai-summary" id="ai-summary">8 pax, Oakland → Napa, Jun 12, stretch limo — approval needed</div>
+
+              <div class="messages" id="message-list" role="log" aria-label="Conversation messages" aria-live="polite">
+                <div class="date-divider"><span>Today · 10:42 AM</span></div>
+                <div class="message-row customer">
+                  <span class="message-sender">Maya</span>
+                  <div class="message-bubble">Hi! I need a stretch limo for 8 people from Oakland to Napa on Saturday, June 12, 2027. Is one available?</div>
+                  <span class="message-time">10:42 AM</span>
+                </div>
+                <div class="message-row assistant">
+                  <div class="message-bubble">I can check that for you. What pickup time do you have in mind?</div>
+                  <span class="message-time">10:43 AM</span>
+                  <div class="message-rating"><button class="rate-btn" data-rating="good">👍</button><button class="rate-btn" data-rating="bad">👎</button></div>
+                </div>
+                <div class="message-row customer">
+                  <span class="message-sender">Maya</span>
+                  <div class="message-bubble">Around 4 PM, with a return at 10 PM.</div>
+                  <span class="message-time">10:44 AM</span>
+                </div>
+              </div>
+
+              <div class="action-area">
+                <section class="next-action" id="next-action">
+                  <div class="action-copy">
+                    <span class="action-label">Next step</span>
+                    <strong>Check calendar availability</strong>
+                  </div>
+                  <button class="button button-primary" id="check-availability" type="button">Check availability</button>
+                </section>
+
+                <section class="approval-card" id="approval-card" hidden>
+                  <span class="approval-icon" aria-hidden="true">!</span>
+                  <div class="approval-content">
+                    <span class="approval-label">Owner approval needed</span>
+                    <strong>Available Saturday, June 12, 2027</strong>
+                    <p>Stretch limo for 8 · Oakland to Napa · 4 PM – 10 PM</p>
+                    <div class="approval-footer">
+                      <span class="approval-price">$850 total · $170 deposit</span>
+                      <div style="display:flex;gap:6px;flex-wrap:wrap">
+                        <button class="button button-approval" id="approve-quote" type="button">YES — send quote</button>
+                        <button class="button" id="reject-quote" type="button" style="border:1px solid #e5e9eb;background:#fff;color:#69747c">NO</button>
+                      </div>
+                    </div>
+                    <div class="approval-sms-hint">
+                      <span>💬</span>
+                      <span>Or reply by SMS: <strong>YES 1</strong> / <strong>NO 1</strong> to <strong>+1 (510) 555-0100</strong></span>
+                    </div>
+                  </div>
+                </section>
+
+                <section class="quote-card" id="quote-card" hidden>
+                  <div class="action-copy">
+                    <span class="action-label">Quote sent · Waiting for deposit</span>
+                    <strong>$850 quote sent to Maya</strong>
+                    <p>$170 deposit to confirm.</p>
+                    <span class="mock-link">pay.keystone.demo/altamont/170</span>
+                  </div>
+                  <button class="button button-primary" id="confirm-deposit" type="button">Simulate deposit</button>
+                </section>
+
+                <section class="booking-card" id="booking-card" hidden>
+                  <div class="action-copy">
+                    <span class="action-label">Booking confirmed</span>
+                    <strong>Booked · Saturday, June 12, 2027</strong>
+                  </div>
+                  <span class="small-label">Done</span>
+                </section>
+              </div>
+
+              <form class="composer" id="reply-form">
+                <div class="takeover-row">
+                  <span class="reply-mode" id="reply-mode"><span class="status-dot"></span><span id="reply-mode-text">AI is handling replies</span></span>
+                  <button class="takeover-button" id="takeover-toggle" type="button" aria-pressed="false">Take over</button>
+                </div>
+                <div class="reply-entry">
+                  <label class="sr-only" for="owner-reply">Reply as Suzy</label>
+                  <textarea id="owner-reply" placeholder="Take over to reply as Suzy…" rows="2" disabled required></textarea>
+                  <button class="button button-primary" id="send-reply" type="submit" disabled>Send</button>
+                </div>
+                <p class="takeover-hint" id="takeover-hint" role="status">AI is replying. Take over to write as Suzy.</p>
+              </form>
+            </section>
+          </div>
+        </div>
+
+        <!-- ── Workflow Tab ──────────────────────────────── -->
+        <div id="panel-workflow" role="tabpanel" hidden>
+          <div class="wf-layout">
+            <div class="wf-diagram-section">
+              <div class="wf-diagram-wrap">
+                <div class="mermaid" id="wf-flowchart" role="img" aria-label="Booking workflow"></div>
+              </div>
+              <div class="wf-legend">
+                <span class="legend-item"><span class="legend-swatch legend-auto"></span>AI auto</span>
+                <span class="legend-item"><span class="legend-swatch legend-owner"></span>⚠ Owner approves</span>
+                <span class="legend-item"><span class="legend-swatch legend-ext"></span>Third-party</span>
+              </div>
+              <a class="wf-edit-locked" href="ownerSetupDemo.html" title="Pause AI and enter Maintain mode to modify this workflow">
+                <span class="lock-icon">🔒</span>
+                <span>Pause AI to edit workflow</span>
+              </a>
+            </div>
+            <div class="version-panel">
+              <h3>Versions</h3>
+              <div class="version-list">
+                <div class="version-item active" data-version="2">
+                  <span class="version-radio"></span>
+                  <span class="version-info">
+                    <span class="version-label">v2 (Active)</span>
+                    <span class="version-time">Today 10:35 AM</span>
+                  </span>
+                </div>
+                <div class="version-item" data-version="1">
+                  <span class="version-radio"></span>
+                  <span class="version-info">
+                    <span class="version-label">v1</span>
+                    <span class="version-time">Today 10:30 AM</span>
+                  </span>
+                </div>
+              </div>
+              <div class="version-actions">
+                <button class="version-delete-btn" type="button" id="delete-version">Delete selected</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <template id="initial-messages">
+    <div class="date-divider"><span>Today · 10:42 AM</span></div>
+    <div class="message-row customer">
+      <span class="message-sender">Maya</span>
+      <div class="message-bubble">Hi! I need a stretch limo for 8 people from Oakland to Napa on Saturday, June 12, 2027. Is one available?</div>
+      <span class="message-time">10:42 AM</span>
+    </div>
+    <div class="message-row assistant">
+      <div class="message-bubble">I can check that for you. What pickup time do you have in mind?</div>
+      <span class="message-time">10:43 AM</span>
+      <div class="message-rating"><button class="rate-btn" data-rating="good">👍</button><button class="rate-btn" data-rating="bad">👎</button></div>
+    </div>
+    <div class="message-row customer">
+      <span class="message-sender">Maya</span>
+      <div class="message-bubble">Around 4 PM, with a return at 10 PM.</div>
+      <span class="message-time">10:44 AM</span>
+    </div>
+  </template>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      const messageList = document.getElementById("message-list");
+      const initialMessages = document.getElementById("initial-messages");
+      const nextAction = document.getElementById("next-action");
+      const approvalCard = document.getElementById("approval-card");
+      const quoteCard = document.getElementById("quote-card");
+      const bookingCard = document.getElementById("booking-card");
+      const checkAvailability = document.getElementById("check-availability");
+      const approveQuote = document.getElementById("approve-quote");
+      const confirmDeposit = document.getElementById("confirm-deposit");
+      const takeoverToggle = document.getElementById("takeover-toggle");
+      const replyMode = document.getElementById("reply-mode");
+      const replyModeText = document.getElementById("reply-mode-text");
+      const replyForm = document.getElementById("reply-form");
+      const ownerReply = document.getElementById("owner-reply");
+      const sendReply = document.getElementById("send-reply");
+      const takeoverHint = document.getElementById("takeover-hint");
+      const aiSummaryEl = document.getElementById("ai-summary");
+      const toast = document.getElementById("toast");
+      let stage = 0;
+      let humanTakeover = false;
+      let toastTimer;
+
+      function appendMessage(type, sender, text, time) {
+        const row = document.createElement("div");
+        row.className = "message-row " + type;
+        if (type === "customer" && sender) {
+          const senderEl = document.createElement("span");
+          senderEl.className = "message-sender";
+          senderEl.textContent = sender;
+          row.append(senderEl);
+        }
+        const bubble = document.createElement("div");
+        bubble.className = "message-bubble";
+        bubble.textContent = text;
+        const ts = document.createElement("span");
+        ts.className = "message-time";
+        ts.textContent = time;
+        row.append(bubble, ts);
+        if (type === "assistant") {
+          const rating = document.createElement("div");
+          rating.className = "message-rating";
+          rating.innerHTML = '<button class="rate-btn" data-rating="good">👍</button><button class="rate-btn" data-rating="bad">👎</button>';
+          row.append(rating);
+        }
+        messageList.append(row);
+        messageList.scrollTop = messageList.scrollHeight;
+      }
+
+      function showToast(msg) {
+        toast.textContent = msg;
+        toast.classList.add("visible");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.remove("visible"), 2600);
+      }
+
+      function updateTakeover() {
+        takeoverToggle.setAttribute("aria-pressed", String(humanTakeover));
+        takeoverToggle.textContent = humanTakeover ? "Hand back to AI" : "Take over";
+        ownerReply.disabled = !humanTakeover;
+        sendReply.disabled = !humanTakeover;
+        replyMode.classList.toggle("human", humanTakeover);
+        replyModeText.textContent = humanTakeover ? "Replying as Suzy" : "AI is handling replies";
+        ownerReply.placeholder = humanTakeover ? "Write a reply…" : "Take over to reply as Suzy…";
+        takeoverHint.textContent = humanTakeover
+          ? "AI paused. Send a reply or hand back."
+          : "AI is replying. Take over to write as Suzy.";
+        if (humanTakeover) ownerReply.focus();
+      }
+
+      checkAvailability.addEventListener("click", () => {
+        stage = 2;
+        nextAction.hidden = true;
+        approvalCard.hidden = false;
+        appendMessage("assistant", null, "Checked calendar: stretch limo available Saturday Jun 12. $850 total. Need your approval before sending quote.", "10:45 AM");
+        aiSummaryEl.textContent = "8 pax, Oakland → Napa, Jun 12, stretch limo — approval needed";
+        showToast("Availability confirmed.");
+      });
+
+      approveQuote.addEventListener("click", () => {
+        stage = 3;
+        approvalCard.hidden = true;
+        quoteCard.hidden = false;
+        appendMessage("assistant", null, "Approved. $850 quote sent to Maya with deposit link.", "10:46 AM");
+        aiSummaryEl.textContent = "8 pax, Oakland → Napa, Jun 12 — quote sent, waiting deposit";
+        showToast("Quote approved and sent.");
+      });
+
+      confirmDeposit.addEventListener("click", () => {
+        stage = 5;
+        quoteCard.hidden = true;
+        bookingCard.hidden = false;
+        confirmDeposit.disabled = true;
+        appendMessage("customer", "Maya", "Deposit paid — thank you!", "10:48 AM");
+        appendMessage("assistant", null, "All set! Ride booked for Saturday Jun 12 at 4 PM. Added to calendar.", "10:48 AM");
+        aiSummaryEl.textContent = "8 pax, Oakland → Napa, Jun 12 — booked ✓";
+        showToast("Booking confirmed.");
+      });
+
+      takeoverToggle.addEventListener("click", () => {
+        humanTakeover = !humanTakeover;
+        updateTakeover();
+      });
+
+      replyForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        if (!humanTakeover) { showToast("Take over first."); return; }
+        const msg = ownerReply.value.trim();
+        if (!msg) { ownerReply.focus(); return; }
+        appendMessage("owner", "Suzy", msg, "Now");
+        ownerReply.value = "";
+        showToast("Reply sent.");
+      });
+
+      document.getElementById("restart-demo").addEventListener("click", () => {
+        stage = 0;
+        humanTakeover = false;
+        messageList.replaceChildren(initialMessages.content.cloneNode(true));
+        nextAction.hidden = false;
+        approvalCard.hidden = true;
+        quoteCard.hidden = true;
+        bookingCard.hidden = true;
+        confirmDeposit.disabled = false;
+        aiSummaryEl.textContent = "8 pax, Oakland → Napa, Jun 12, stretch limo — approval needed";
+        updateTakeover();
+        showToast("Conversation reset.");
+      });
+
+      const pauseAiToggle = document.getElementById("pause-ai-toggle");
+      let aiPaused = false;
+      pauseAiToggle.addEventListener("click", () => {
+        aiPaused = !aiPaused;
+        pauseAiToggle.setAttribute("aria-pressed", String(aiPaused));
+        pauseAiToggle.textContent = aiPaused ? "Resume AI" : "Pause AI";
+        pauseAiToggle.classList.toggle("paused", aiPaused);
+        showToast(aiPaused ? "AI paused." : "AI resumed.");
+      });
+
+      const rejectQuote = document.getElementById("reject-quote");
+      if (rejectQuote) {
+        rejectQuote.addEventListener("click", () => {
+          approvalCard.hidden = true;
+          nextAction.hidden = false;
+          appendMessage("assistant", null, "Quote declined. Notified Maya we're reviewing options.", "10:47 AM");
+          showToast("Quote declined.");
+        });
+      }
+
+      messageList.addEventListener("click", (e) => {
+        const btn = e.target.closest(".rate-btn");
+        if (!btn || btn.classList.contains("rated")) return;
+        const rating = btn.dataset.rating;
+        const container = btn.closest(".message-rating");
+        const row = btn.closest(".message-row");
+        container.querySelectorAll(".rate-btn").forEach((b) => b.classList.add("rated"));
+        if (rating === "good") {
+          showToast("Thanks for the feedback!");
+        } else {
+          if (!row.querySelector(".improve-prompt")) {
+            const prompt = document.createElement("div");
+            prompt.className = "improve-prompt";
+            prompt.innerHTML = '<span>Improve this?</span><a class="improve-link" href="ownerSetupDemo.html">Enter Maintain mode</a><button class="improve-dismiss">Dismiss</button>';
+            row.append(prompt);
+            prompt.querySelector(".improve-dismiss").addEventListener("click", () => prompt.remove());
+          }
+        }
+      });
+
+      updateTakeover();
+
+      // ── Tab switching ────────────────────────────────────────
+      const tabBtnConv = document.getElementById("tab-btn-conversations");
+      const tabBtnWf = document.getElementById("tab-btn-workflow");
+      const panelConv = document.getElementById("panel-conversations");
+      const panelWf = document.getElementById("panel-workflow");
+      let wfRendered = false;
+
+      function switchTab(tab) {
+        const toConv = tab === "conversations";
+        tabBtnConv.classList.toggle("active", toConv);
+        tabBtnWf.classList.toggle("active", !toConv);
+        panelConv.hidden = !toConv;
+        panelWf.hidden = toConv;
+        if (!toConv && !wfRendered) renderWorkflow();
+        const demoRunning = document.getElementById("demo-tab-running");
+        const demoModify = document.getElementById("demo-tab-modify");
+        if (demoRunning) demoRunning.classList.toggle("demo-tab--active", toConv);
+        if (demoModify) demoModify.classList.toggle("demo-tab--active", !toConv);
+      }
+
+      tabBtnConv.addEventListener("click", () => switchTab("conversations"));
+      tabBtnWf.addEventListener("click", () => switchTab("workflow"));
+      if (new URLSearchParams(location.search).get("tab") === "workflow") switchTab("workflow");
+
+      // ── Workflow rendering ───────────────────────────────────
+      let mermaidReady = typeof window.mermaid !== "undefined";
+      if (mermaidReady) {
+        window.mermaid.initialize({
+          startOnLoad: false, securityLevel: "strict", theme: "base",
+          themeVariables: {
+            fontFamily: '"DM Sans", sans-serif', fontSize: "12px",
+            primaryColor: "#eaf2fb", primaryTextColor: "#284766",
+            primaryBorderColor: "#83a9ce", lineColor: "#a7b0b6",
+            edgeLabelBackground: "#fff"
+          }
+        });
+      }
+
+      async function renderWorkflow() {
+        if (wfRendered) return;
+        const el = document.getElementById("wf-flowchart");
+        if (!el) return;
+        const def = [
+          "flowchart TD",
+          '  A(["A · Email / SMS / phone call"]) --> B',
+          '  B["B · Collect details +\\ncheck *LimoAnywhere*"] --> C{"C · Available?"}',
+          '  C -->|"No"| D["D · Re-negotiate\\nwith customer"] --> B',
+          '  C -->|"Yes"| E["E · SMS to *driver*\\nconfirm schedule"]:::ext',
+          '  E --> F{"F · Driver\\nconfirmed?"}',
+          '  F -->|"No"| D',
+          '  F -->|"Yes"| G["G · Prepare quote\\n⚠ Suzy approves"]:::owner',
+          '  G --> H["H · Send quote +\\ndeposit link"]',
+          '  H --> I{"I · Deposit paid?"}',
+          '  I -->|"No reply"| J["J · Follow up"] --> I',
+          '  I -->|"Paid"| K(["K · ✓ Booking confirmed"])',
+          "  classDef default fill:#eaf2fb,stroke:#83a9ce,color:#284766,stroke-width:1.5px",
+          "  classDef owner fill:#fff3e7,stroke:#e2ad72,color:#835528,stroke-width:2px",
+          "  classDef ext fill:#f3eeff,stroke:#9b7dd4,color:#4a3775,stroke-width:1.5px,stroke-dasharray:5 3",
+          "  linkStyle default stroke:#a7b0b6,stroke-width:1.4px"
+        ].join("\n");
+
+        if (!mermaidReady) { el.textContent = "Diagram requires internet."; wfRendered = true; return; }
+        try {
+          const result = await window.mermaid.render("wf-diagram-r", def);
+          el.innerHTML = result.svg;
+          if (typeof result.bindFunctions === "function") result.bindFunctions(el);
+          wfRendered = true;
+        } catch (err) {
+          el.textContent = "Could not render diagram.";
+          console.error(err);
+          wfRendered = true;
+        }
+      }
+
+      // ── Version panel ────────────────────────────────────────
+      document.querySelectorAll(".version-item").forEach((item) => {
+        item.addEventListener("click", () => {
+          document.querySelectorAll(".version-item").forEach((v) => v.classList.remove("active"));
+          item.classList.add("active");
+          showToast("Viewing " + item.querySelector(".version-label").textContent);
+        });
+      });
+
+      document.getElementById("delete-version").addEventListener("click", () => {
+        const active = document.querySelector(".version-item.active");
+        if (!active) return;
+        const label = active.querySelector(".version-label").textContent;
+        if (label.includes("Active")) { showToast("Cannot delete the active version."); return; }
+        active.remove();
+        showToast("Version deleted.");
+      });
+
+      // ── Conversation switching ───────────────────────────────
+      const conversations = {
+        maya: {
+          name: "Maya Chen", initials: "MC",
+          avatarStyle: "background:#eaf2fb;color:#477db5",
+          subtitle: "SMS",
+          aiSummary: "8 pax, Oakland → Napa, Jun 12, stretch limo — approval needed",
+          statusIcon: "🤖",
+          messages: [
+            { type: "customer", sender: "Maya", text: "Hi! I need a stretch limo for 8 people from Oakland to Napa on Saturday, June 12, 2027. Is one available?", time: "10:42 AM" },
+            { type: "assistant", text: "I can check that for you. What pickup time do you have in mind?", time: "10:43 AM" },
+            { type: "customer", sender: "Maya", text: "Around 4 PM, with a return at 10 PM.", time: "10:44 AM" }
+          ],
+          stage: 0
+        },
+        james: {
+          name: "James R.", initials: "JR",
+          avatarStyle: "background:#fff3e7;color:#a06030",
+          subtitle: "SMS",
+          aiSummary: "6 pax, Oakland Hills → SFO, next Friday — checking availability",
+          statusIcon: "🤖",
+          messages: [
+            { type: "customer", sender: "James", text: "Hey, do you have a limo available for 6 people to SFO next Friday? Morning flight.", time: "10:24 AM" },
+            { type: "assistant", text: "Happy to help! What time do you need to arrive at SFO, and what's your pickup address?", time: "10:25 AM" },
+            { type: "customer", sender: "James", text: "Flight at 10 AM so probably 7:30 AM pickup from Oakland Hills.", time: "10:28 AM" },
+            { type: "assistant", text: "Got it — 7:30 AM from Oakland Hills to SFO, Friday, 6 pax. Checking availability now.", time: "10:28 AM" }
+          ],
+          stage: -1
+        },
+        lisa: {
+          name: "Lisa M.", initials: "LM",
+          avatarStyle: "background:#e8f5e9;color:#2e7d52",
+          subtitle: "SMS",
+          aiSummary: "4 pax, Napa wine tour, this Saturday — booked ✓, $720",
+          statusIcon: "✓",
+          messages: [
+            { type: "customer", sender: "Lisa", text: "Hi, looking for a limo for a Napa wine tour this Saturday for 4 people.", time: "9:10 AM" },
+            { type: "assistant", text: "Great day for a wine tour! What time would you like to start?", time: "9:11 AM" },
+            { type: "customer", sender: "Lisa", text: "Start at 11 AM, back by 6 PM.", time: "9:14 AM" },
+            { type: "assistant", text: "Stretch limo available. Suzy approved $720 for the full day. Deposit link: pay.keystone.demo/altamont/144", time: "9:16 AM" },
+            { type: "customer", sender: "Lisa", text: "Done! Deposit paid.", time: "9:22 AM" },
+            { type: "assistant", text: "All set! Booked for Saturday at 11 AM. See you then!", time: "9:22 AM" },
+            { type: "customer", sender: "Lisa", text: "Thank you, see you Saturday!", time: "9:25 AM" }
+          ],
+          stage: 5
+        },
+        david: {
+          name: "David K.", initials: "DK",
+          avatarStyle: "background:#f3eeff;color:#7c5cbf",
+          subtitle: "Email",
+          aiSummary: "12 pax, SF → Sonoma, Dec 15, 3 vehicles — AI drafting quote",
+          statusIcon: "📧",
+          messages: [
+            { type: "customer", sender: "David", text: "Hi, I'm looking to book 3 vehicles for a corporate event on December 15. We'll have about 12 people total going from downtown SF to Sonoma.", time: "Yesterday" },
+            { type: "assistant", text: "Happy to help! For 12 guests and 3 vehicles, I'd recommend a stretch limo and two sedans. What time does the event start in Sonoma?", time: "Yesterday" },
+            { type: "customer", sender: "David", text: "Event starts at 11 AM, so we'd need pickup around 9 AM. Can you provide a package quote?", time: "9:05 AM" }
+          ],
+          stage: -1
+        }
+      };
+
+      let activeConvId = "maya";
+
+      function loadConversation(id) {
+        if (activeConvId === id) return;
+        activeConvId = id;
+        const conv = conversations[id];
+
+        const heading = document.querySelector(".customer-heading");
+        if (heading) {
+          const av = heading.querySelector(".customer-avatar");
+          av.style.cssText = conv.avatarStyle;
+          av.textContent = conv.initials;
+          heading.querySelector("strong").textContent = conv.name;
+          const spans = heading.querySelectorAll("span");
+          if (spans.length > 1) spans[spans.length - 1].textContent = conv.subtitle;
+        }
+
+        aiSummaryEl.textContent = conv.aiSummary;
+
+        messageList.innerHTML = "";
+        const divider = document.createElement("div");
+        divider.className = "date-divider";
+        divider.innerHTML = "<span>Today</span>";
+        messageList.append(divider);
+
+        conv.messages.forEach((msg) => {
+          const row = document.createElement("div");
+          row.className = "message-row " + msg.type;
+          if (msg.type === "customer" && msg.sender) {
+            const s = document.createElement("span");
+            s.className = "message-sender";
+            s.textContent = msg.sender;
+            row.append(s);
+          }
+          const bubble = document.createElement("div");
+          bubble.className = "message-bubble";
+          bubble.textContent = msg.text;
+          const ts = document.createElement("span");
+          ts.className = "message-time";
+          ts.textContent = msg.time;
+          row.append(bubble, ts);
+          if (msg.type === "assistant") {
+            const rating = document.createElement("div");
+            rating.className = "message-rating";
+            rating.innerHTML = '<button class="rate-btn" data-rating="good">👍</button><button class="rate-btn" data-rating="bad">👎</button>';
+            row.append(rating);
+          }
+          messageList.append(row);
+        });
+        messageList.scrollTop = messageList.scrollHeight;
+
+        stage = conv.stage;
+        nextAction.hidden = conv.stage !== 0;
+        approvalCard.hidden = true;
+        quoteCard.hidden = conv.stage !== 3;
+        bookingCard.hidden = conv.stage !== 5;
+
+        humanTakeover = false;
+        updateTakeover();
+
+        document.querySelectorAll(".thread-preview").forEach((b) => b.classList.remove("active-thread"));
+        const activeBtn = document.getElementById("conv-btn-" + id);
+        if (activeBtn) activeBtn.classList.add("active-thread");
+      }
+
+      ["maya", "james", "lisa", "david"].forEach((id) => {
+        const btn = document.getElementById("conv-btn-" + id);
+        if (btn) btn.addEventListener("click", () => loadConversation(id));
+      });
+    })();
+  </script>
+</body>
+</html>

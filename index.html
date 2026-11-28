@@ -1,0 +1,1047 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Keystone Demo</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;font:13px/1.5 "DM Sans",sans-serif;color:#17212b;background:#f6f7f9}
+button,input,textarea{font:inherit}
+button{cursor:pointer}
+[hidden]{display:none!important}
+h1,h2,h3,p{margin-top:0}
+
+:root{
+  --navy:#1b2237;--blue:#3a8cc5;--green:#2f9960;--orange:#d78a3d;
+  --ink:#17212b;--muted:#78838d;--line:#e7eaed;--bg:#f6f7f9;
+  --bar-h:42px;--side-w:220px;
+}
+
+/* Demo Bar */
+.demo-bar{
+  position:fixed;top:0;left:0;right:0;z-index:100;
+  height:var(--bar-h);display:flex;align-items:center;gap:10px;padding:0 24px;
+  background:var(--navy);
+}
+.demo-bar .label{color:rgba(255,255,255,.4);font-size:10px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;margin-right:2px}
+.demo-bar a{
+  color:rgba(255,255,255,.55);font-size:12px;font-weight:600;text-decoration:none;
+  padding:5px 14px;border-radius:6px;transition:background .12s,color .12s;
+}
+.demo-bar a:hover{background:rgba(255,255,255,.1);color:#fff}
+.demo-bar a.on{background:rgba(255,255,255,.18);color:#fff}
+
+/* Sidebar */
+.shell{padding-top:var(--bar-h);min-height:100vh}
+.side{
+  position:fixed;top:var(--bar-h);left:0;bottom:0;width:var(--side-w);z-index:50;
+  display:flex;flex-direction:column;padding:16px 14px 18px;
+  border-right:1px solid var(--line);background:#fff;
+}
+.logo{display:block;padding:0}
+.logo img{width:100%;height:auto;display:block}
+.biz{
+  display:flex;align-items:center;gap:10px;margin-top:28px;padding:11px 10px;
+  border:1px solid var(--line);border-radius:10px;
+}
+.biz-av{
+  width:34px;height:34px;border-radius:9px;background:#f3e8db;color:#825e3d;
+  display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;line-height:1;flex-shrink:0;
+}
+.biz-info{flex:1;min-width:0}
+.biz-info strong{display:block;font-size:12px}
+.biz-info span{display:block;margin-top:2px;color:var(--muted);font-size:11px}
+.spacer{flex:1}
+.profile{
+  display:flex;align-items:center;gap:10px;padding:14px 6px 0;border-top:1px solid var(--line);
+}
+.profile-av{
+  width:36px;height:36px;border-radius:50%;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;
+  font-size:13px;font-weight:700;line-height:1;
+  background:#3a8cc5;color:#fff;
+}
+.profile-info strong{display:block;font-size:12px}
+.profile-info span{display:block;margin-top:1px;color:var(--muted);font-size:10px}
+
+/* Topbar */
+.main{margin-left:var(--side-w);display:flex;flex-direction:column;min-height:calc(100vh - var(--bar-h))}
+.topbar{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  min-height:52px;padding:0 28px;border-bottom:1px solid var(--line);background:rgba(255,255,255,.85);flex-shrink:0;
+}
+.tabs{display:flex;gap:2px}
+.tabs button{
+  padding:7px 16px;border:0;border-radius:7px;background:transparent;
+  color:#69747c;font-size:12px;font-weight:600;transition:background .12s;
+}
+.tabs button:hover{background:#f0f2f3}
+.tabs button.on{background:#e8f2fb;color:#1e5280}
+.modes{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.modes button{
+  display:flex;align-items:center;gap:6px;padding:6px 14px;border:0;background:#fff;
+  font-size:12px;font-weight:600;color:var(--muted);transition:background .15s;
+}
+.modes button:hover{background:#f7f8f9}
+.modes .dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.modes button.run-on{background:#e8f5e9;color:#2e7d52}
+.modes button.mnt-on{background:#fff3e7;color:#8a5c2a}
+
+.content{flex:1;padding:20px 28px 32px}
+
+/* Conversations */
+.conv-grid{display:grid;grid-template-columns:240px 1fr;gap:14px;height:calc(100vh - var(--bar-h) - 126px)}
+.card{border:1px solid #e8ebed;border-radius:12px;background:#fff;box-shadow:0 8px 26px rgba(27,38,48,.04);overflow:hidden;min-width:0}
+.inbox{overflow-y:auto}
+.inbox-hdr{display:flex;align-items:center;justify-content:space-between;padding:14px 14px 10px;border-bottom:1px solid #eff1f2}
+.inbox-hdr h2{margin:0;font:700 13px/1.4 "Manrope",sans-serif}
+.badge{padding:3px 7px;border-radius:5px;background:#f3f5f6;color:#77828b;font-size:9px;font-weight:700}
+.thread{
+  display:flex;width:100%;align-items:flex-start;gap:10px;padding:12px 14px;
+  border:0;border-left:3px solid transparent;background:#fff;color:inherit;text-align:left;
+  transition:background .1s;
+}
+.thread:hover{background:#f7f9f8}
+.thread.on{border-left-color:var(--blue);background:#f5f8f6}
+.av{
+  width:34px;height:34px;border-radius:50%;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;
+  font-size:11px;font-weight:700;line-height:1;
+  text-align:center;
+  padding-top:1px;
+}
+.th-body{flex:1;min-width:0}
+.th-top{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.th-top strong{font-size:12px}
+.th-time{color:#9aa3aa;font-size:10px}
+.th-preview{margin:3px 0 0;color:#77828b;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.th-status{display:flex;align-items:center;gap:4px;margin-top:5px;font-size:10px;color:#718078}
+
+.chat{display:flex;flex-direction:column}
+.chat-hdr{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border-bottom:1px solid #eff1f2}
+.chat-who{display:flex;align-items:center;gap:10px}
+.chat-who .av{width:36px;height:36px;font-size:12px}
+.chat-who strong{display:block;font-size:13px}
+.chat-who span{display:block;margin-top:1px;color:var(--muted);font-size:11px}
+.chat-btns{display:flex;gap:8px}
+.sm-btn{
+  min-height:30px;padding:0 10px;border:1px solid #e5e9eb;border-radius:7px;
+  background:#fff;color:#69747c;font-size:11px;font-weight:600;
+}
+.sm-btn:hover{background:#f9fbf9;border-color:#cfd7d2}
+.sm-btn.paused{border-color:#f0d7bc;background:#fff3e7;color:#8a5c2a}
+.ai-bar{padding:8px 16px;border-bottom:1px solid #eff1f2;background:#fcfcfc;color:var(--muted);font-size:11px}
+.msgs{flex:1;overflow-y:auto;padding:14px 16px;display:flex;flex-direction:column;gap:10px;min-height:0}
+.msg{display:flex;flex-direction:column;gap:3px;max-width:85%}
+.msg.cust{align-self:flex-start}
+.msg.ai,.msg.own{align-self:flex-end;align-items:flex-end}
+.msg-who{color:#89939a;font-size:10px}
+.bubble{padding:9px 12px;border-radius:10px 10px 10px 3px;font-size:12px;line-height:1.55}
+.msg.cust .bubble{background:#f4f5f7;color:#4f5c64}
+.msg.ai .bubble{background:#e3f0fd;color:#345a7d;border-radius:10px 10px 3px 10px}
+.msg.own .bubble{background:#edf7ee;color:#3f614c;border-radius:10px 10px 3px 10px}
+.msg-time{color:#a0a8ad;font-size:9px}
+.rate{display:flex;gap:3px;margin-top:1px}
+.rate button{min-height:22px;padding:0 6px;border:1px solid var(--line);border-radius:5px;background:#fff;font-size:10px}
+.rate button:hover{background:#f0f5f2}
+.rate button.done{opacity:.4;cursor:default}
+
+/* Action cards */
+.actions{padding:0 16px 10px}
+.act{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:11px 12px;border:1px solid #e7ece8;border-radius:9px;background:#f8fbf9;
+}
+.act-lbl{display:block;color:#788781;font-size:9px;font-weight:700;letter-spacing:.5px;text-transform:uppercase}
+.act strong{display:block;margin-top:2px;color:#42584a;font-size:11px}
+.act p{margin:2px 0 0;color:#75817b;font-size:10px}
+.btn{
+  display:inline-flex;min-height:34px;align-items:center;justify-content:center;gap:6px;
+  padding:0 12px;border:1px solid transparent;border-radius:7px;
+  font-size:11px;font-weight:700;flex-shrink:0;transition:background .14s,transform .14s;
+}
+.btn:hover{transform:translateY(-1px)}
+.btn:disabled{opacity:.5;cursor:default;transform:none}
+.btn-blue{background:var(--blue);color:#fff}
+.btn-blue:hover{background:#2d7aad}
+.btn-ghost{border-color:#e4e8ea;background:#fff;color:#55616a}
+.btn-orange{background:#bd7430;color:#fff}
+
+/* Approval card */
+.approval{
+  display:flex;align-items:flex-start;gap:10px;padding:11px 12px;
+  border:1px solid #f0d7bc;border-left:3px solid var(--orange);border-radius:9px;background:#fff3e7;
+}
+.approval-icon{
+  width:24px;height:24px;border-radius:6px;background:#f8e4ce;color:#a26228;
+  display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;line-height:1;flex-shrink:0;
+}
+.approval-body{flex:1;min-width:0}
+.approval-lbl{color:#a26228;font-size:9px;font-weight:700;letter-spacing:.5px;text-transform:uppercase}
+.approval-body strong{display:block;margin-top:2px;color:#694c31;font-size:11px}
+.approval-body p{margin:2px 0 7px;color:#866a4f;font-size:10px}
+.approval-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.approval-price{color:#6d5339;font-size:10px;font-weight:700}
+.approval-btns{display:flex;gap:6px}
+.approval-sms{display:flex;align-items:center;gap:7px;margin-top:8px;padding-top:8px;border-top:1px solid #f0d7bc;color:#7a5234;font-size:10px;white-space:nowrap}
+.approval-sms strong{display:inline;color:#5a3a1a;font-size:inherit;margin:0}
+.quote-card{border-color:#dce8f2;background:#f5f9fd}
+.quote-card .act-lbl,.quote-card strong{color:#436483!important}
+.booked-card{border-color:#d8e9de;background:#f1f8f3}
+.booked-card .act-lbl,.booked-card strong{color:#376548!important}
+
+/* Composer */
+.composer{padding:10px 16px 12px;border-top:1px solid #eff1f2}
+.comp-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:7px}
+.reply-mode{display:flex;align-items:center;gap:6px;color:#69757c;font-size:11px;font-weight:600}
+.reply-mode .dot{width:6px;height:6px;border-radius:50%;background:#69a282}
+.reply-mode.human .dot{background:var(--orange)}
+.take-btn{min-height:28px;padding:0 10px;border:1px solid #e3e8ea;border-radius:6px;background:#fff;color:#56636b;font-size:10px;font-weight:700}
+.take-btn:hover{border-color:#d5b48f;background:#fffaf5;color:#895b2e}
+.comp-row{display:flex;gap:7px}
+.comp-row textarea{
+  width:100%;min-height:38px;resize:vertical;padding:8px 10px;
+  border:1px solid #e3e8ea;border-radius:7px;font-size:12px;color:var(--ink);
+}
+.comp-row textarea:disabled{background:#f7f8f8;color:#90999f}
+.comp-row textarea::placeholder{color:#9aa3aa}
+
+.empty{display:grid;place-content:center;gap:6px;min-height:300px;text-align:center;color:#8b969d}
+.empty strong{color:#59656d;font-size:13px}
+.empty span{font-size:11px}
+
+.paused{display:none;align-items:center;gap:8px;padding:10px 16px;background:#fff3e7;color:#8a5c2a;font-size:11px;font-weight:600;border-bottom:1px solid #f0d7bc}
+.paused.vis{display:flex}
+
+/* Workflow Tab */
+.wf-grid{display:grid;grid-template-columns:1fr 320px;gap:16px;height:calc(100vh - var(--bar-h) - 126px)}
+.wf-left{display:flex;flex-direction:column;gap:12px}
+.wf-right{display:flex;flex-direction:column;padding-top:44px}
+
+/* Version picker */
+.ver-pick{position:relative}
+.ver-btn{
+  display:flex;align-items:center;gap:8px;padding:7px 12px;
+  border:1px solid var(--line);border-radius:8px;background:#fff;
+  font-size:12px;font-weight:600;color:#49545d;cursor:pointer;
+}
+.ver-btn:hover{border-color:#cfd5d9}
+.ver-chev{color:#9aa3aa;font-size:10px}
+.ver-drop{
+  position:absolute;top:100%;left:0;z-index:10;min-width:320px;margin-top:4px;padding:6px;
+  border:1px solid var(--line);border-radius:10px;background:#fff;box-shadow:0 8px 24px rgba(0,0,0,.1);
+}
+.ver-row{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:7px;cursor:pointer;transition:background .1s}
+.ver-row:hover{background:#f5f7f8}
+.ver-row.on{background:#e8f2fb}
+.ver-label{flex:1;font-size:11px;font-weight:600;color:#49545d;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ver-rename{
+  width:22px;height:22px;border:0;border-radius:5px;background:transparent;
+  color:#9aa3aa;font-size:11px;display:flex;align-items:center;justify-content:center;line-height:1;
+}
+.ver-rename:hover{background:#e8f2fb;color:var(--blue)}
+.ver-del{
+  width:22px;height:22px;border:0;border-radius:5px;background:transparent;
+  color:#9aa3aa;font-size:14px;display:flex;align-items:center;justify-content:center;line-height:1;
+}
+.ver-del:hover{background:#fde8e8;color:#c0392b}
+
+/* Diagram area */
+.wf-dia-wrap{position:relative;flex:1;display:flex;flex-direction:column}
+.wf-dia{
+  flex:1;padding:20px;border:1px solid #e8ebed;border-radius:12px;background:#fff;
+  display:flex;align-items:center;justify-content:center;overflow:auto;transition:border-color .3s;
+}
+.wf-dia.flash{border-color:var(--green);box-shadow:0 0 0 3px rgba(47,153,96,.12)}
+.wf-dia .mermaid{width:100%;display:flex;justify-content:center}
+.wf-dia .mermaid svg{max-width:100%;height:auto}
+
+.wf-legend{
+  position:absolute;top:14px;right:14px;z-index:5;
+  display:flex;flex-direction:column;gap:5px;
+  background:rgba(255,255,255,.92);padding:8px 10px;border-radius:7px;border:1px solid #e8ebed;
+}
+.leg{display:flex;align-items:center;gap:5px;font-size:10px;color:#7d878e;white-space:nowrap}
+.leg-s{width:10px;height:10px;border-radius:3px;flex-shrink:0}
+.leg-auto{background:#83a9ce}
+.leg-owner{background:#e2ad72}
+.leg-ext{background:#9b7dd4;border:1px dashed #7c5cbf}
+
+/* WF Chat panel */
+.wf-chat{
+  display:flex;flex-direction:column;flex:1;
+  border:1px solid #e8ebed;border-radius:12px;background:#fff;overflow:hidden;position:relative;
+}
+.wf-chat-hdr{padding:12px 14px;border-bottom:1px solid #eff1f2;font:700 12px/1.4 "Manrope",sans-serif;color:#49545d}
+.wf-msgs{flex:1;overflow-y:auto;padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+.wm{font-size:12px;line-height:1.5;padding:8px 10px;border-radius:8px;max-width:92%}
+.wm.ai{color:#345a7d;background:#f0f6fc;align-self:flex-start;text-align:left}
+.wm.user{color:#42584a;background:#edf7ee;align-self:flex-end;text-align:left}
+.wf-input{display:flex;gap:6px;padding:10px 14px;border-top:1px solid #eff1f2}
+.wf-input textarea{
+  flex:1;min-height:36px;resize:none;padding:8px 10px;
+  border:1px solid #e3e8ea;border-radius:7px;font-size:12px;color:var(--ink);
+}
+.wf-input textarea::placeholder{color:#a0a8ad}
+.wf-input textarea:disabled{background:#f7f8f8;color:#aab2b8;cursor:not-allowed}
+.wf-send{
+  min-width:52px;height:36px;border:0;border-radius:7px;
+  background:var(--blue);color:#fff;font-size:11px;font-weight:700;
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;
+}
+.wf-send:hover{background:#2d7aad}
+.wf-send:disabled{opacity:.4;cursor:default}
+.icon-sq{
+  width:34px;height:34px;border:1px solid #e3e8ea;border-radius:7px;background:#fff;
+  color:var(--muted);display:flex;align-items:center;justify-content:center;flex-shrink:0;
+}
+.icon-sq:hover{border-color:#cfd5d9;background:#f9fafb;color:var(--ink)}
+.icon-sq.listening{color:#d35f52;background:#fbecea;border-color:#f0c5c0}
+.icon-sq svg{width:14px;height:14px}
+
+/* Setup step buttons */
+.setup-action{
+  display:flex;align-items:center;justify-content:center;gap:8px;padding:8px 14px;
+  margin:4px 14px;border:1px dashed var(--blue);border-radius:8px;background:#f5f9fd;
+  color:var(--blue);font-size:11px;font-weight:600;cursor:pointer;transition:background .12s;
+}
+.setup-action:hover{background:#e3f0fd}
+
+/* Lock overlay */
+.lock{
+  position:absolute;inset:0;z-index:6;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
+  background:rgba(255,255,255,.88);cursor:pointer;
+}
+.lock .ico{font-size:28px}
+.lock p{margin:0;color:#69747c;font-size:12px;font-weight:600}
+.lock p strong{color:#8a5c2a}
+.lock:hover{background:rgba(255,243,231,.92)}
+
+.toast{
+  position:fixed;right:20px;bottom:20px;z-index:200;max-width:340px;padding:10px 14px;
+  border:1px solid #dfe9e2;border-radius:8px;background:#fff;
+  box-shadow:0 6px 20px rgba(26,40,32,.1);color:#345b44;font-size:12px;
+  opacity:0;pointer-events:none;transform:translateY(6px);transition:opacity .2s,transform .2s;
+}
+.toast.vis{opacity:1;transform:translateY(0)}
+
+@media(max-width:1050px){
+  :root{--side-w:190px}
+  .conv-grid{grid-template-columns:200px 1fr}
+  .wf-grid{grid-template-columns:1fr 260px}
+}
+@media(max-width:760px){
+  .side{position:static;width:auto;flex-direction:row;align-items:center;justify-content:space-between;padding:10px 16px;border-right:0;border-bottom:1px solid var(--line)}
+  .biz,.spacer,.profile{display:none}
+  .main{margin-left:0}
+  .topbar{padding:0 16px;min-height:48px}
+  .conv-grid{grid-template-columns:1fr}
+  .inbox{display:none}
+  .wf-grid{grid-template-columns:1fr}
+  .wf-right{min-height:300px;padding-top:0}
+}
+</style>
+</head>
+<body>
+
+<nav class="demo-bar">
+  <span class="label">Demo</span>
+  <a href="#" data-sc="setup">Setup</a>
+  <a href="#" data-sc="running" class="on">Running</a>
+  <a href="#" data-sc="modify">Modify</a>
+</nav>
+
+<div class="shell">
+<aside class="side">
+  <a class="logo" href="#"><img src="logo.png" alt="Keystone"></a>
+  <div class="biz">
+    <span class="biz-av">AL</span>
+    <span class="biz-info"><strong>Altamont Limo</strong><span>Owner workspace</span></span>
+    <span style="color:#9aa3aa;font-size:12px">⌄</span>
+  </div>
+  <div class="spacer"></div>
+  <div class="profile">
+    <span class="profile-av">SL</span>
+    <span class="profile-info"><strong>Suzy L.</strong><span>Business owner</span></span>
+  </div>
+</aside>
+
+<main class="main">
+  <header class="topbar">
+    <div class="tabs">
+      <button id="tabConv" class="on" type="button">Conversations</button>
+      <button id="tabWf" type="button">Workflow</button>
+    </div>
+    <div class="modes">
+      <button id="mRun" class="run-on" type="button"><span class="dot" style="background:#2f9960"></span>Running</button>
+      <button id="mMnt" type="button"><span class="dot" style="background:#d78a3d"></span>Maintain</button>
+    </div>
+  </header>
+
+  <div class="content">
+
+    <!-- Conversations Tab -->
+    <div id="pConv">
+      <div class="paused" id="pauseBanner">⏸ Paused — switch to Running to resume</div>
+      <div class="conv-grid" id="convGrid">
+        <section class="card inbox" id="inboxPanel">
+          <header class="inbox-hdr"><h2>Conversations</h2><span class="badge">4</span></header>
+          <div id="inboxList"></div>
+        </section>
+        <section class="card chat" id="chatPanel">
+          <header class="chat-hdr">
+            <div class="chat-who" id="chatWho">
+              <span class="av" id="cAvatar">MC</span>
+              <span><strong id="cName">Maya Chen</strong><span id="cChan">Customer · SMS</span></span>
+            </div>
+            <div class="chat-btns">
+              <button class="sm-btn" id="btnPause" type="button">Pause AI</button>
+              <button class="sm-btn" id="btnRestart" type="button">Restart</button>
+            </div>
+          </header>
+          <div class="ai-bar" id="aiBar"></div>
+          <div class="msgs" id="msgList"></div>
+          <div class="actions" id="actArea">
+            <section class="act" id="actNext" hidden>
+              <div><span class="act-lbl">Next step</span><strong>Check calendar availability</strong></div>
+              <button class="btn btn-blue" id="btnCheck" type="button">Check availability</button>
+            </section>
+            <section class="approval" id="actApproval">
+              <span class="approval-icon">!</span>
+              <div class="approval-body">
+                <span class="approval-lbl">Owner approval needed</span>
+                <strong>Saturday, June 12 — available</strong>
+                <p>Stretch limo, 8 pax, Oakland → Napa, 4 PM – 10 PM</p>
+                <div class="approval-foot">
+                  <span class="approval-price">$850 · $170 deposit</span>
+                  <div class="approval-btns">
+                    <button class="btn btn-orange" id="btnYes" type="button">YES — send quote</button>
+                    <button class="btn btn-ghost" id="btnNo" type="button">NO</button>
+                  </div>
+                </div>
+                <div class="approval-sms"><span>💬</span><span>Or SMS: <strong>YES</strong> / <strong>NO</strong> to <strong>+1 (510) 555-0100</strong></span></div>
+              </div>
+            </section>
+            <section class="act quote-card" id="actQuote" hidden>
+              <div><span class="act-lbl">Quote sent · waiting for deposit</span><strong>$850 quote sent to Maya</strong><p>Deposit $170 — pay.keystone.demo/altamont/170</p></div>
+              <button class="btn btn-blue" id="btnDeposit" type="button">Simulate deposit</button>
+            </section>
+            <section class="act booked-card" id="actBooked" hidden>
+              <div><span class="act-lbl">Confirmed</span><strong>Booked — Saturday, June 12</strong></div>
+              <span class="badge">Booked</span>
+            </section>
+          </div>
+          <form class="composer" id="composer">
+            <div class="comp-top">
+              <span class="reply-mode" id="replyMode"><span class="dot"></span><span id="replyTxt">Handling replies</span></span>
+              <button class="take-btn" id="btnTake" type="button">Take over</button>
+            </div>
+            <div class="comp-row">
+              <textarea id="replyBox" placeholder="Take over to reply as Suzy…" rows="2" disabled></textarea>
+              <button class="btn btn-blue" id="btnSend" type="submit" disabled>Send</button>
+            </div>
+          </form>
+        </section>
+      </div>
+      <div class="empty" id="convEmpty" hidden><strong>No conversations yet</strong><span>Create a workflow first to start receiving inquiries.</span></div>
+    </div>
+
+    <!-- Workflow Tab -->
+    <div id="pWf" hidden>
+      <div class="wf-grid">
+        <div class="wf-left">
+          <div class="ver-pick">
+            <button class="ver-btn" id="verBtn" type="button"><span id="verLabel">2026-11-27 10:35:00</span><span class="ver-chev">▾</span></button>
+            <div class="ver-drop" id="verDrop" hidden><div id="verList"></div></div>
+          </div>
+          <div class="wf-dia-wrap" id="diaWrap">
+            <div class="wf-dia" id="diaBox"><div class="mermaid" id="mChart"></div></div>
+            <div class="wf-legend">
+              <span class="leg"><span class="leg-s leg-auto"></span>Auto (AI)</span>
+              <span class="leg"><span class="leg-s leg-owner"></span>⚠ Owner approves</span>
+              <span class="leg"><span class="leg-s leg-ext"></span>⬡ Third-party</span>
+            </div>
+          </div>
+          <div class="wf-dia" id="diaEmpty" hidden><div class="empty"><strong>No workflow yet</strong><span>Describe how you handle bookings in the chat panel →</span></div></div>
+        </div>
+        <div class="wf-right">
+          <div class="wf-chat" id="wfChat">
+            <div class="wf-chat-hdr">Workflow editor</div>
+            <div class="wf-msgs" id="wfMsgs"></div>
+            <div id="setupActionArea"></div>
+            <div class="wf-input">
+              <textarea id="wfBox" placeholder="Describe a change…" rows="1" disabled></textarea>
+              <button class="wf-send" id="wfSend" type="button" disabled>Send</button>
+              <button class="icon-sq" id="wfVoice" type="button" title="Voice input" disabled>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3Z"/><path d="M19 10.5v.5a7 7 0 0 1-14 0v-.5M12 18v3m-4 0h8"/></svg>
+              </button>
+              <label class="icon-sq" title="Upload audio">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 16V4m0 0L7 9m5-5 5 5M5 15v4a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-4"/></svg>
+                <input type="file" accept="audio/*" hidden disabled id="wfUpload">
+              </label>
+            </div>
+            <div class="lock" id="wfLock"><span class="ico">🔒</span><p>Switch to <strong>Maintain</strong> to edit workflow</p></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  var mode = 'running';
+  var tab  = 'conv';
+  var curConv = 'maya';
+  var hasWf = true;
+  var human = false;
+  var paused = false;
+  var stage = 2;
+  var svgN = 0;
+  var lastVer = null;
+  var toastT;
+  var setupStep = 0;
+
+  var versions = [
+    {id:1, name:'2026-11-27 09:30:00', type:'simple'},
+    {id:2, name:'2026-11-27 10:35:00', type:'complex'}
+  ];
+  var curVer = 2;
+  var nextId = 3;
+
+  var mayaMsgsInit = [
+    {t:'cust',who:'Maya',txt:'Hi! I need a stretch limo for 8 people from Oakland to Napa on Saturday, June 12. Is one available?',time:'10:42 AM'},
+    {t:'ai',txt:'I can check that for you. What pickup time do you have in mind?',time:'10:43 AM'},
+    {t:'cust',who:'Maya',txt:'Around 4 PM, with a return at 10 PM.',time:'10:44 AM'},
+    {t:'ai',txt:'Calendar checked: stretch limo available Sat Jun 12, 4–10 PM. $850 total. Suzy’s approval is needed to send you the quote.',time:'10:45 AM'}
+  ];
+
+  var convs = {
+    maya:{name:'Maya Chen',ini:'MC',bg:'#eaf2fb',fg:'#477db5',ch:'SMS',
+      sum:'8 pax, Oakland → Napa, Jun 12, stretch limo — approval needed',
+      st:'Approval needed',si:'🤖',msgs:mayaMsgsInit.slice(),stage:2},
+    james:{name:'James R.',ini:'JR',bg:'#fff3e7',fg:'#a06030',ch:'SMS',
+      sum:'6 pax, Oakland Hills → SFO, next Friday — checking availability',
+      st:'Checking availability',si:'🤖',msgs:[
+        {t:'cust',who:'James',txt:'Hey, do you have a limo for 6 people to SFO next Friday?',time:'10:24 AM'},
+        {t:'ai',txt:'Hi James! What time do you need to arrive at SFO?',time:'10:25 AM'},
+        {t:'cust',who:'James',txt:'Flight at 10 AM, 7:30 AM pickup from Oakland Hills.',time:'10:28 AM'},
+        {t:'ai',txt:'Got it — 7:30 AM from Oakland Hills to SFO, Friday, 6 passengers. Checking now.',time:'10:28 AM'}
+      ],stage:-1},
+    lisa:{name:'Lisa M.',ini:'LM',bg:'#e8f5e9',fg:'#2e7d52',ch:'SMS',
+      sum:'4 pax, Napa wine tour, this Saturday — booked, $720',
+      st:'Booked ✓',si:'✓',msgs:[
+        {t:'cust',who:'Lisa',txt:'Looking for a limo for a Napa wine tour this Saturday, 4 people.',time:'9:10 AM'},
+        {t:'ai',txt:'What time would you like to start?',time:'9:11 AM'},
+        {t:'cust',who:'Lisa',txt:'11 AM, back by 6 PM.',time:'9:14 AM'},
+        {t:'ai',txt:'Stretch limo available. Suzy approved $720. Deposit link: pay.keystone.demo/altamont/144',time:'9:16 AM'},
+        {t:'cust',who:'Lisa',txt:'Deposit paid!',time:'9:22 AM'},
+        {t:'ai',txt:'Booked for Saturday at 11 AM. See you then!',time:'9:22 AM'},
+        {t:'cust',who:'Lisa',txt:'Thank you, see you Saturday!',time:'9:25 AM'}
+      ],stage:5},
+    david:{name:'David K.',ini:'DK',bg:'#f3eeff',fg:'#7c5cbf',ch:'Email',
+      sum:'12 pax, SF → Sonoma, Dec 15, 3 vehicles — drafting quote',
+      st:'Drafting quote',si:'📧',msgs:[
+        {t:'cust',who:'David',txt:'Hi, I\'d like to book 3 vehicles for a corporate event on Dec 15. About 12 people, SF to Sonoma.',time:'Yesterday'},
+        {t:'ai',txt:'For 12 guests I\'d recommend a stretch limo and two sedans. What time does the event start?',time:'Yesterday'},
+        {t:'cust',who:'David',txt:'Event at 11 AM, need pickup around 9 AM. Can you do a package quote?',time:'9:05 AM'}
+      ],stage:-1}
+  };
+
+  /* Setup scenario steps */
+  var setupSteps = [
+    {type:'ai', txt:'Hi Suzy! Tell me how you handle bookings today — type, speak, or upload a voice recording.'},
+    {type:'user', txt:'When a customer calls or emails, I first collect the trip details — date, time, pickup, dropoff, and number of passengers. Then I check availability in LimoAnywhere.', prompt:'Describe how you collect trip details...'},
+    {type:'ai', txt:'Great start! What happens after you find an available vehicle?'},
+    {type:'user', txt:'I message my driver to confirm the schedule. If the driver is good, I prepare a quote. I always approve the final price personally before sending it to the customer with a deposit link.', prompt:'Describe what happens next...'},
+    {type:'ai', txt:'Got it — I\'m building your workflow now. It will include: collect details → check LimoAnywhere → confirm with driver → quote with your approval → send deposit link.'},
+    {type:'action', txt:'save', label:'✔ Save workflow'},
+    {type:'ai', txt:'Workflow saved! You can switch to Running mode to start receiving customer inquiries.'},
+    {type:'action', txt:'gorun', label:'▶ Switch to Running'}
+  ];
+
+  var runChat = [
+    {r:'ai',t:'Workflow updated: added follow-up reminders for unpaid deposits.'},
+    {r:'user',t:'Also make quoting automatic for trips under $500.'},
+    {r:'ai',t:'Done — quotes under $500 are now auto-sent without your approval. Saved as a new version.'}
+  ];
+
+  var $ = function(id){return document.getElementById(id)};
+
+  function showToast(m){
+    clearTimeout(toastT);
+    var el=$('toast'); el.textContent=m; el.classList.add('vis');
+    toastT=setTimeout(function(){el.classList.remove('vis')},2400);
+  }
+  function ts(d){
+    var p=function(n){return String(n).padStart(2,'0')};
+    return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds());
+  }
+
+  /* Mode switch */
+  function setMode(m){
+    mode=m;
+    $('mRun').className = m==='running' ? 'run-on' : '';
+    $('mMnt').className = m==='maintain' ? 'mnt-on' : '';
+    $('pauseBanner').classList.toggle('vis', m==='maintain'&&hasWf);
+    $('wfLock').hidden = m==='maintain';
+    $('wfBox').disabled = m!=='maintain';
+    $('wfSend').disabled = m!=='maintain';
+    $('wfUpload').disabled = m!=='maintain';
+    $('wfVoice').disabled = m!=='maintain';
+  }
+  $('mRun').onclick=function(){setMode('running')};
+  $('mMnt').onclick=function(){setMode('maintain')};
+
+  /* Tab switch */
+  function setTab(t){
+    tab=t;
+    $('tabConv').className = t==='conv' ? 'on' : '';
+    $('tabWf').className   = t==='wf'   ? 'on' : '';
+    $('pConv').hidden = t!=='conv';
+    $('pWf').hidden   = t!=='wf';
+    if(t==='wf'&&hasWf) renderDia(true);
+  }
+  $('tabConv').onclick=function(){setTab('conv')};
+  $('tabWf').onclick=function(){setTab('wf')};
+
+  $('wfLock').onclick=function(){setMode('maintain');showToast('Switched to Maintain mode.')};
+
+  /* Inbox */
+  function renderInbox(){
+    var el=$('inboxList'); el.innerHTML='';
+    var ids=Object.keys(convs);
+    for(var i=0;i<ids.length;i++){
+      (function(id){
+        var c=convs[id]; var last=c.msgs[c.msgs.length-1];
+        var statusText = c.st;
+        var statusIcon = c.si;
+        if(id===curConv && human){
+          statusText = 'You’re handling';
+          statusIcon = '👤';
+        }
+        var b=document.createElement('button');
+        b.className='thread'+(id===curConv?' on':'');
+        b.type='button';
+        b.dataset.id=id;
+        b.innerHTML='<span class="av" style="background:'+c.bg+';color:'+c.fg+'">'+c.ini+'</span>'+
+          '<span class="th-body">'+
+            '<span class="th-top"><strong>'+c.name+'</strong><span class="th-time">'+last.time+'</span></span>'+
+            '<p class="th-preview">'+last.txt+'</p>'+
+            '<span class="th-status"><span>'+statusIcon+'</span>'+statusText+'</span>'+
+          '</span>';
+        b.onclick=function(){loadConv(id)};
+        el.appendChild(b);
+      })(ids[i]);
+    }
+  }
+
+  /* Load conversation */
+  function loadConv(id){
+    curConv=id; var c=convs[id]; stage=c.stage;
+    $('cAvatar').style.cssText='background:'+c.bg+';color:'+c.fg;
+    $('cAvatar').textContent=c.ini;
+    $('cName').textContent=c.name;
+    $('cChan').textContent='Customer · '+c.ch;
+    $('aiBar').textContent=c.sum;
+
+    var ml=$('msgList'); ml.innerHTML='';
+    for(var i=0;i<c.msgs.length;i++){
+      var m=c.msgs[i]; var cls = m.t==='cust'?'cust':m.t==='ai'?'ai':'own';
+      var d=document.createElement('div'); d.className='msg '+cls;
+      var h='';
+      if(m.t==='cust'&&m.who) h+='<span class="msg-who">'+m.who+'</span>';
+      h+='<div class="bubble">'+m.txt+'</div><span class="msg-time">'+m.time+'</span>';
+      if(m.t==='ai') h+='<div class="rate"><button data-r="g">👍</button><button data-r="b">👎</button></div>';
+      d.innerHTML=h; ml.appendChild(d);
+    }
+    ml.scrollTop=ml.scrollHeight;
+
+    $('actNext').hidden     = stage!==0;
+    $('actApproval').hidden = stage!==2;
+    $('actQuote').hidden    = stage!==3;
+    $('actBooked').hidden   = stage!==5;
+    if(stage===-1){$('actNext').hidden=true;$('actApproval').hidden=true;$('actQuote').hidden=true;$('actBooked').hidden=true;}
+
+    human=false; updateTake();
+    var btns=$('inboxList').querySelectorAll('.thread');
+    for(var j=0;j<btns.length;j++) btns[j].classList.toggle('on',btns[j].dataset.id===id);
+  }
+
+  /* Takeover */
+  function updateTake(){
+    $('btnTake').textContent=human?'Hand back':'Take over';
+    $('replyMode').classList.toggle('human',human);
+    $('replyTxt').textContent=human?'Replying as Suzy':'Handling replies';
+    $('replyBox').disabled=!human;
+    $('btnSend').disabled=!human;
+    $('replyBox').placeholder=human?'Write a message…':'Take over to reply as Suzy…';
+    renderInbox();
+  }
+  $('btnTake').onclick=function(){human=!human;updateTake()};
+
+  function addMsg(type,who,txt,time){
+    var cls=type==='cust'?'cust':type==='ai'?'ai':'own';
+    var d=document.createElement('div'); d.className='msg '+cls;
+    var h='';
+    if(type==='cust'&&who) h+='<span class="msg-who">'+who+'</span>';
+    h+='<div class="bubble">'+txt+'</div><span class="msg-time">'+time+'</span>';
+    if(type==='ai') h+='<div class="rate"><button data-r="g">👍</button><button data-r="b">👎</button></div>';
+    d.innerHTML=h; $('msgList').appendChild(d); $('msgList').scrollTop=$('msgList').scrollHeight;
+  }
+
+  $('composer').onsubmit=function(e){
+    e.preventDefault(); if(!human)return;
+    var v=$('replyBox').value.trim(); if(!v)return;
+    addMsg('own','Suzy',v,'Now'); $('replyBox').value='';
+  };
+
+  /* Demo flow */
+  $('btnCheck').onclick=function(){
+    stage=2; $('actNext').hidden=true; $('actApproval').hidden=false;
+    addMsg('ai',null,'Calendar checked: stretch limo available Sat Jun 12. $850 total. Suzy’s approval needed.','10:45 AM');
+    showToast('Availability confirmed.');
+  };
+  $('btnYes').onclick=function(){
+    stage=3; $('actApproval').hidden=true; $('actQuote').hidden=false;
+    addMsg('ai',null,'Suzy approved. $850 quote sent to Maya — $170 deposit: pay.keystone.demo/altamont/170','10:46 AM');
+  };
+  $('btnNo').onclick=function(){
+    stage=0; $('actApproval').hidden=true; $('actNext').hidden=false;
+    addMsg('ai',null,'Quote declined. Maya notified we’re reviewing options.','10:47 AM');
+  };
+  $('btnDeposit').onclick=function(){
+    stage=5; $('actQuote').hidden=true; $('actBooked').hidden=false;
+    addMsg('cust','Maya','Deposit paid — thank you!','10:48 AM');
+    addMsg('ai',null,'Booked! Stretch limo, Sat Jun 12, 4 PM. See you then, Maya!','10:48 AM');
+  };
+  $('btnPause').onclick=function(){
+    paused=!paused;
+    $('btnPause').textContent=paused?'Resume AI':'Pause AI';
+    $('btnPause').classList.toggle('paused',paused);
+    showToast(paused?'Paused.':'Resumed.');
+  };
+  $('btnRestart').onclick=function(){
+    convs.maya.stage=0;
+    convs.maya.msgs=[
+      {t:'cust',who:'Maya',txt:'Hi! I need a stretch limo for 8 people from Oakland to Napa on Saturday, June 12. Is one available?',time:'10:42 AM'},
+      {t:'ai',txt:'I can check that for you. What pickup time do you have in mind?',time:'10:43 AM'},
+      {t:'cust',who:'Maya',txt:'Around 4 PM, with a return at 10 PM.',time:'10:44 AM'}
+    ];
+    loadConv('maya'); showToast('Demo reset.');
+  };
+
+  $('msgList').onclick=function(e){
+    var b=e.target.closest('.rate button'); if(!b||b.classList.contains('done'))return;
+    var btns=b.parentNode.querySelectorAll('button');
+    for(var i=0;i<btns.length;i++) btns[i].classList.add('done');
+  };
+
+  /* Workflow definitions — no asterisks to avoid Mermaid markdown rendering */
+  function simpleDef(){
+    return 'flowchart TD\n'+
+      '  A(["Email / SMS inquiry"]) --> B\n'+
+      '  B["Collect trip details +\\ncheck LimoAnywhere"]:::ext --> C{"Available?"}\n'+
+      '  C -->|"No"| D["Notify customer\\n& suggest alternatives"]\n'+
+      '  C -->|"Yes"| E["Prepare quote\\nSuzy approves"]:::owner\n'+
+      '  E --> F["Send quote +\\ndeposit link"]\n'+
+      '  F --> G(["Booked"])\n'+
+      '  classDef default fill:#eaf2fb,stroke:#83a9ce,color:#284766,stroke-width:1.5px\n'+
+      '  classDef owner fill:#fff3e7,stroke:#e2ad72,color:#835528,stroke-width:2px\n'+
+      '  classDef ext fill:#f3eeff,stroke:#9b7dd4,color:#4a3775,stroke-width:1.5px,stroke-dasharray:5 3\n'+
+      '  linkStyle default stroke:#a7b0b6,stroke-width:1.4px';
+  }
+  function complexDef(){
+    return 'flowchart TD\n'+
+      '  A(["Email / SMS / Phone"]) --> B\n'+
+      '  B["Collect details +\\ncheck LimoAnywhere"]:::ext --> C{"Available?"}\n'+
+      '  C -->|"No"| D["Re-negotiate\\nwith customer"] --> B\n'+
+      '  C -->|"Yes"| E["SMS driver\\nconfirm schedule"]:::ext\n'+
+      '  E --> F{"Driver\\nconfirmed?"}\n'+
+      '  F -->|"No"| D\n'+
+      '  F -->|"Yes"| G["Prepare quote\\nSuzy approves"]:::owner\n'+
+      '  G --> H["Send quote +\\ndeposit link"]\n'+
+      '  H --> I{"Deposit\\npaid?"}\n'+
+      '  I -->|"No reply"| J["Follow up"] --> I\n'+
+      '  I -->|"Paid"| K(["Booked"])\n'+
+      '  classDef default fill:#eaf2fb,stroke:#83a9ce,color:#284766,stroke-width:1.5px\n'+
+      '  classDef owner fill:#fff3e7,stroke:#e2ad72,color:#835528,stroke-width:2px\n'+
+      '  classDef ext fill:#f3eeff,stroke:#9b7dd4,color:#4a3775,stroke-width:1.5px,stroke-dasharray:5 3\n'+
+      '  linkStyle default stroke:#a7b0b6,stroke-width:1.4px';
+  }
+  function getDef(){
+    var v=versions.find(function(x){return x.id===curVer});
+    return (v&&v.type==='simple') ? simpleDef() : complexDef();
+  }
+
+  /* Mermaid */
+  if(window.mermaid){
+    window.mermaid.initialize({
+      startOnLoad:false, securityLevel:'strict', theme:'base',
+      themeVariables:{fontFamily:'"DM Sans",sans-serif',fontSize:'12px',
+        primaryColor:'#eaf2fb',primaryTextColor:'#284766',
+        primaryBorderColor:'#83a9ce',lineColor:'#a7b0b6',edgeLabelBackground:'#fff'}
+    });
+  }
+
+  /* Node badges */
+  function addBadges(container){
+    var svg=container.querySelector('svg'); if(!svg)return;
+    var v=versions.find(function(x){return x.id===curVer});
+    var simple=v&&v.type==='simple';
+    var letters=simple?'ABCDEFG'.split(''):'ABCDEFGHIJK'.split('');
+    var nodes=svg.querySelectorAll('g.node');
+    var idx=0;
+    nodes.forEach(function(node){
+      if(idx>=letters.length)return;
+      var bb;
+      try{bb=node.getBBox()}catch(e){idx++;return}
+      if(!bb||bb.width===0){idx++;return}
+      var ns='http://www.w3.org/2000/svg';
+      var g=document.createElementNS(ns,'g');
+      var cx=bb.x, cy=bb.y;
+      var circ=document.createElementNS(ns,'circle');
+      circ.setAttribute('cx',cx); circ.setAttribute('cy',cy);
+      circ.setAttribute('r','9'); circ.setAttribute('fill','#3a4a5c');
+      circ.setAttribute('stroke','#fff'); circ.setAttribute('stroke-width','1.5');
+      var txt=document.createElementNS(ns,'text');
+      txt.setAttribute('x',cx); txt.setAttribute('y',cy);
+      txt.setAttribute('dy','.35em');
+      txt.setAttribute('text-anchor','middle');
+      txt.setAttribute('fill','#fff'); txt.setAttribute('font-size','8');
+      txt.setAttribute('font-weight','500'); txt.setAttribute('font-family','ui-monospace,monospace');
+      txt.textContent=letters[idx];
+      g.appendChild(circ); g.appendChild(txt);
+      node.appendChild(g);
+      idx++;
+    });
+  }
+
+  async function renderDia(force){
+    if(!window.mermaid)return;
+    if(lastVer===curVer&&!force)return;
+    var el=$('mChart');
+    try{
+      var id='sv'+(++svgN);
+      var r=await window.mermaid.render(id,getDef());
+      el.innerHTML=r.svg;
+      if(typeof r.bindFunctions==='function') r.bindFunctions(el);
+      addBadges(el);
+      lastVer=curVer;
+    }catch(e){
+      el.textContent='Could not render diagram.';
+      console.error(e);
+    }
+  }
+
+  /* Versions — click to switch, separate rename button */
+  function renderVers(){
+    var cv=versions.find(function(x){return x.id===curVer});
+    $('verLabel').textContent=cv?cv.name:'—';
+    var el=$('verList'); el.innerHTML='';
+    for(var i=versions.length-1;i>=0;i--){
+      (function(v){
+        var row=document.createElement('div');
+        row.className='ver-row'+(v.id===curVer?' on':'');
+        row.innerHTML='<span class="ver-label">'+v.name+'</span>'+
+          '<button class="ver-rename" title="Rename">✎</button>'+
+          '<button class="ver-del" data-v="'+v.id+'">×</button>';
+        row.onclick=function(e){
+          if(e.target.closest('.ver-del')||e.target.closest('.ver-rename'))return;
+          var prev=curVer; curVer=v.id; renderVers(); $('verDrop').hidden=true;
+          if(prev!==v.id) renderDia(true);
+        };
+        row.querySelector('.ver-rename').onclick=function(e){
+          e.stopPropagation();
+          var n=prompt('Rename version:',v.name);
+          if(n&&n.trim()){v.name=n.trim();renderVers()}
+        };
+        el.appendChild(row);
+      })(versions[i]);
+    }
+  }
+  $('verBtn').onclick=function(){$('verDrop').hidden=!$('verDrop').hidden};
+  document.addEventListener('click',function(e){if(!e.target.closest('.ver-pick'))$('verDrop').hidden=true});
+  $('verList').onclick=function(e){
+    var d=e.target.closest('.ver-del'); if(!d)return;
+    e.stopPropagation();
+    var vid=Number(d.dataset.v);
+    if(versions.length<=1){showToast("Can't delete the only version.");return}
+    versions=versions.filter(function(x){return x.id!==vid});
+    if(curVer===vid){curVer=versions[versions.length-1].id;renderDia(true)}
+    renderVers();
+  };
+  function newVersion(type){
+    versions.push({id:nextId++,name:ts(new Date()),type:type||'complex'});
+    curVer=versions[versions.length-1].id;
+    renderVers();
+    $('diaBox').classList.add('flash');
+    setTimeout(function(){$('diaBox').classList.remove('flash')},600);
+  }
+
+  /* WF chat send */
+  function sendWfMsg(){
+    var v=$('wfBox').value.trim();
+    if(!v||mode!=='maintain')return;
+    var u=document.createElement('div'); u.className='wm user'; u.textContent=v;
+    $('wfMsgs').appendChild(u); $('wfBox').value='';
+    $('wfMsgs').scrollTop=$('wfMsgs').scrollHeight;
+    setTimeout(function(){
+      var a=document.createElement('div'); a.className='wm ai';
+      a.textContent=/quote|pricing|automatic/i.test(v)
+        ?'Done — quoting is now automatic. Saved as a new version.'
+        :'I\'ve noted that change. Saved as a new version.';
+      $('wfMsgs').appendChild(a);
+      $('wfMsgs').scrollTop=$('wfMsgs').scrollHeight;
+      newVersion('complex');
+    },400);
+  }
+  $('wfBox').onkeydown=function(e){
+    if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendWfMsg()}
+  };
+  $('wfSend').onclick=sendWfMsg;
+
+  /* Voice */
+  var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(SR){
+    var sr=null;
+    $('wfVoice').onclick=function(){
+      if(mode!=='maintain')return;
+      if($('wfVoice').classList.contains('listening')){if(sr)sr.stop();return}
+      sr=new SR(); sr.continuous=false; sr.lang='en-US';
+      $('wfVoice').classList.add('listening');
+      sr.onresult=function(e){$('wfBox').value=e.results[0][0].transcript;$('wfVoice').classList.remove('listening')};
+      sr.onerror=sr.onend=function(){$('wfVoice').classList.remove('listening')};
+      sr.start();
+    };
+  }
+
+  /* WF chat content */
+  function setWfChat(arr){
+    var el=$('wfMsgs'); el.innerHTML='';
+    for(var i=0;i<arr.length;i++){
+      var d=document.createElement('div');
+      d.className='wm '+arr[i].r;
+      d.textContent=arr[i].t;
+      el.appendChild(d);
+    }
+  }
+
+  /* Setup interactive flow */
+  function runSetupStep(){
+    var area=$('setupActionArea'); area.innerHTML='';
+    if(setupStep>=setupSteps.length)return;
+    var s=setupSteps[setupStep];
+    if(s.type==='ai'){
+      var d=document.createElement('div'); d.className='wm ai'; d.textContent=s.txt;
+      $('wfMsgs').appendChild(d); $('wfMsgs').scrollTop=$('wfMsgs').scrollHeight;
+      setupStep++;
+      var nx=setupSteps[setupStep];
+      if(nx&&nx.type==='user'){
+        var btn=document.createElement('button'); btn.className='setup-action'; btn.type='button';
+        btn.textContent='✍ '+nx.prompt;
+        btn.onclick=function(){
+          var d2=document.createElement('div'); d2.className='wm user'; d2.textContent=nx.txt;
+          $('wfMsgs').appendChild(d2); $('wfMsgs').scrollTop=$('wfMsgs').scrollHeight;
+          area.innerHTML='';
+          setupStep++;
+          setTimeout(runSetupStep,500);
+        };
+        area.appendChild(btn);
+      } else if(nx&&nx.type==='action'){
+        showSetupAction(nx);
+      } else {
+        setTimeout(runSetupStep,500);
+      }
+    } else if(s.type==='action'){
+      showSetupAction(s);
+    }
+  }
+
+  function showSetupAction(s){
+    var area=$('setupActionArea'); area.innerHTML='';
+    var btn=document.createElement('button'); btn.className='setup-action'; btn.type='button';
+    btn.textContent=s.label;
+    btn.onclick=function(){
+      area.innerHTML='';
+      if(s.txt==='save'){
+        hasWf=true;
+        versions=[{id:1,name:ts(new Date()),type:'simple'}];
+        curVer=1; nextId=2;
+        renderVers();
+        $('diaWrap').hidden=false; $('diaEmpty').hidden=true;
+        $('verBtn').hidden=false;
+        renderDia(true);
+        showToast('Workflow saved!');
+        setupStep++;
+        setTimeout(runSetupStep,400);
+      } else if(s.txt==='gorun'){
+        loadScene('running');
+      }
+    };
+    area.appendChild(btn);
+  }
+
+  /* Scenario loader */
+  function loadScene(s){
+    var links=document.querySelectorAll('.demo-bar a');
+    for(var i=0;i<links.length;i++) links[i].classList.toggle('on',links[i].dataset.sc===s);
+    $('setupActionArea').innerHTML='';
+
+    if(s==='setup'){
+      hasWf=false;
+      setMode('maintain');
+      setTab('wf');
+      $('convEmpty').hidden=false; $('convGrid').style.display='none';
+      $('diaWrap').hidden=true; $('diaEmpty').hidden=false;
+      $('verBtn').hidden=true;
+      $('wfMsgs').innerHTML='';
+      setupStep=0;
+      setTimeout(runSetupStep,400);
+    } else {
+      hasWf=true;
+      $('convEmpty').hidden=true; $('convGrid').style.display='';
+      $('diaWrap').hidden=false; $('diaEmpty').hidden=true;
+      $('verBtn').hidden=false;
+
+      versions=[
+        {id:1,name:'2026-11-27 09:30:00',type:'simple'},
+        {id:2,name:'2026-11-27 10:35:00',type:'complex'}
+      ];
+      curVer=2; nextId=3;
+      renderVers();
+
+      convs.maya.stage=2;
+      convs.maya.msgs=mayaMsgsInit.slice();
+      renderInbox(); loadConv('maya');
+
+      if(s==='running'){
+        setMode('running'); setTab('conv');
+        lastVer=null;
+      } else {
+        setMode('maintain'); setTab('wf');
+      }
+      setWfChat(runChat);
+      if(tab==='wf') renderDia(true);
+    }
+  }
+
+  var links=document.querySelectorAll('.demo-bar a');
+  for(var i=0;i<links.length;i++){
+    links[i].onclick=function(e){e.preventDefault();loadScene(this.dataset.sc)};
+  }
+
+  renderVers();
+  loadScene('running');
+})();
+</script>
+</body>
+</html>
